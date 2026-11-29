@@ -4,7 +4,12 @@ import Google from "@/assets/login/Google.svg?react";
 import Kakao from "@/assets/login/Kakao.svg?react";
 import MainLogo from "@/assets/logos/mainLogo.svg?react";
 import chars from "@/assets/onboarding/Frame 781.svg";
-import confetti from "@/assets/signup/confetti.svg";
+import bottomConfetti from "@/assets/signup/initial-confetti-bottom.svg";
+import leftConfetti from "@/assets/signup/initial-confetti-left.svg";
+import rightConfetti from "@/assets/signup/initial-confetti-right.svg";
+import topConfetti from "@/assets/signup/initial-confetti-top.svg";
+
+import "./initial.css";
 
 const CHAR = [chars];
 const INFINITE_CHAR = [...CHAR, ...CHAR];
@@ -34,79 +39,115 @@ export default function Initial() {
     window.location.href = GOOGLE_AUTH_URL;
   };
   return (
-    <div className="bg-background no-scrollbar relative flex min-h-screen flex-col items-center">
-      <div className="pointer-events-none absolute top-[3px] right-0 left-0 z-0 flex justify-center">
-        <img src={confetti} className="w-86" />
-      </div>
-      {/* 상단 텍스트 영역 */}
-      <div className="mt-[86px] flex flex-col items-center gap-6">
-        <div className="flex flex-col items-center">
-          <h1 className="flex gap-1 text-[19px] leading-[19.2px] font-semibold">
-            <span className="text-green-deep">재료 관리</span>
-            <span className="text-gray-80">부터,</span>
-            <span className="text-green-deep">요리 기록</span>
-            <span className="text-gray-80">까지!</span>
-          </h1>
+    <main className="initial-page bg-background relative isolate flex w-full flex-col items-center">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+      >
+        <img
+          src={topConfetti}
+          alt=""
+          className="initial-confetti-top absolute left-4"
+        />
+        <img
+          src={rightConfetti}
+          alt=""
+          className="initial-confetti-right absolute right-4"
+        />
+        <img
+          src={leftConfetti}
+          alt=""
+          className="initial-confetti-left absolute left-[39px]"
+        />
+        <div className="absolute -bottom-3 left-[22.6px] flex h-[36.422px] w-[32.271px] items-center justify-center">
+          <img
+            src={bottomConfetti}
+            alt=""
+            className="max-w-none shrink-0 rotate-[15.98deg]"
+          />
         </div>
-
-        {/* 로고 */}
+      </div>
+      <div className="initial-brand flex shrink-0 flex-col items-center gap-6 px-4">
+        <h1 className="text-gray-80 text-center text-[19.2px] leading-[19.2px] font-semibold">
+          <span className="text-green-deep">재료 관리</span>부터,{" "}
+          <span className="text-green-deep">요리 기록</span>까지
+        </h1>
         <div className="flex flex-col items-center">
           <span className="text-gray-80 text-[12px] leading-[19.2px] font-semibold">
             1인 가구 요리 루틴 플랫폼
           </span>
-          <MainLogo aria-label="로고" role="img" className="w-[218px]" />
+          <MainLogo
+            aria-label="쿠킵"
+            role="img"
+            className="h-[41px] w-[218px] shrink-0"
+          />
         </div>
       </div>
 
-      {/* 애니메이션 */}
-      <div className="relative my-10 flex min-h-[200px] w-full items-center overflow-hidden">
-        <div className="animate-roll-left flex h-50 w-max flex-nowrap items-end">
+      <div
+        aria-hidden="true"
+        className="initial-animation flex w-full shrink-0 items-end overflow-hidden"
+      >
+        <div className="animate-roll-left flex w-max flex-nowrap items-end">
           {INFINITE_CHAR.map((char, index) => (
             <img
               key={index}
               src={char}
-              alt={`character-${index}`}
+              alt=""
               className="mr-8 w-[791.5px] min-w-[791.5px] flex-shrink-0 object-contain"
             />
           ))}
         </div>
       </div>
 
-      <div className="mt-6 flex flex-col items-center gap-6">
-        <div className="flex flex-col items-center gap-4">
+      <footer className="initial-login relative mt-auto flex w-full shrink-0 flex-col items-center gap-6 px-4">
+        <div className="flex w-full flex-col items-center gap-4">
           <div className="flex flex-col items-center gap-3">
-            {/* SNS 로그인 */}
-            <span className="typo-m text-gray-50">SNS 계정으로 로그인하기</span>
+            <span className="typo-m flex h-4 items-center text-gray-50">
+              SNS 계정으로 로그인하기
+            </span>
 
-            <div className="flex items-center justify-center gap-3">
-              {/* 간편 로그인 미구현  */}
-              <button onClick={handleGoogleLogin}>
+            <div className="flex items-center justify-center gap-2">
+              <button
+                type="button"
+                aria-label="구글로 로그인"
+                onClick={handleGoogleLogin}
+              >
                 <Google className="h-11 w-11" />
               </button>
 
-              <button onClick={handleKakaoLogin}>
+              <button
+                type="button"
+                aria-label="카카오로 로그인"
+                onClick={handleKakaoLogin}
+              >
                 <Kakao className="h-11 w-11" />
               </button>
             </div>
           </div>
-          <div className="flex items-center justify-center gap-[9px]">
-            <div className="bg-gray-30 h-[1px] w-[152px]" />
+          <div className="flex h-4 w-full items-center justify-center gap-[9px]">
+            <div className="bg-gray-30 h-px flex-1" />
 
             <span className="typo-caption text-gray-50">또는</span>
 
-            <div className="bg-gray-30 h-[1px] w-[152px]" />
+            <div className="bg-gray-30 h-px flex-1" />
           </div>
-          <button onClick={() => navigate("/login")}>
-            <span className="typo-m text-gray-50">이메일로 로그인하기</span>
+          <button
+            type="button"
+            onClick={() => navigate("/login")}
+            className="typo-m text-gray-50"
+          >
+            이메일로 로그인하기
           </button>
         </div>
         <button
+          type="button"
           onClick={() => navigate("/guest")}
-          className="typo-label text-green-deep mb-[46px]"
+          className="typo-label text-green-deep"
         >
-          쿠킵이 처음인가요? 둘러보기
+          쿠킵이 처음이신가요? 둘러보기
         </button>
-      </div>
-    </div>
+      </footer>
+    </main>
   );
 }
