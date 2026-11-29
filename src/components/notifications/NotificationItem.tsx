@@ -58,7 +58,7 @@ export const NotificationItem = ({
       <figure>
         <Icon className="h-6 w-6" />
       </figure>
-      <div className="flex flex-1 flex-col">
+      <div className="flex flex-1 flex-col gap-1">
         <div className="flex items-center justify-between">
           <h3
             className={`typo-caption ${isRead ? "text-gray-30" : "text-gray-50"}`}
