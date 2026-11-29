@@ -1,7 +1,5 @@
 import { TouchEvent, useRef, useState } from "react";
 
-import image1_2 from "@/assets/onboarding/guide_1_2.svg";
-
 import Button from "@/components/ui/Button";
 
 import { ONBOARDING_DATA } from "@/constants/onboarding";
@@ -65,7 +63,7 @@ export default function Guide({ onNext }: GuideProps) {
       onTouchEnd={handleTouchEnd}
     >
       {/* 상단 영역 */}
-      <div className="flex flex-col items-center gap-6 pt-[70px]">
+      <div className="flex flex-col items-center gap-6">
         {/* 인디케이터 */}
         <div className="flex justify-center gap-2">
           {ONBOARDING_DATA.map((_, index) => (
@@ -99,32 +97,27 @@ export default function Guide({ onNext }: GuideProps) {
             className="flex items-end transition-transform duration-500 ease-in-out"
             style={{ transform: `translateX(-${currentIndex * 100}%)` }}
           >
-            {ONBOARDING_DATA.map((data, index) => (
+            {ONBOARDING_DATA.map(data => (
               <div
                 key={data.id}
-                className="relative flex min-w-full items-end justify-center"
+                className="flex w-full shrink-0 items-end justify-center"
               >
-                <img
-                  src={data.img}
-                  alt=""
-                  decoding="async"
-                  className="pointer-events-none h-[61.6vh] max-h-[520px] min-h-[320px] w-auto object-contain"
-                />
-
-                {index === 0 && (
+                <div className="pointer-events-none relative aspect-[252.4/556] w-[31.09dvh] max-w-[min(74%,252.4px)]">
                   <img
-                    src={image1_2}
+                    src={data.img}
                     alt=""
                     decoding="async"
-                    className="pointer-events-none absolute right-[8%] bottom-[17%] z-10 w-[38%]"
+                    width={data.id === 1 ? 1125 : 1015}
+                    height={1705}
+                    className={`absolute -top-[2.2%] h-auto max-w-none ${data.id === 1 ? "-left-[24.3%] w-[148.6%]" : "-left-[9.5%] w-[134.1%]"}`}
                   />
-                )}
+                </div>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="bg-blur-to-b pointer-events-none absolute bottom-0 z-10 h-56 w-full" />
+        <div className="bg-blur-to-b pointer-events-none absolute bottom-0 z-10 h-50 w-full" />
 
         {/* 버튼 */}
         <div
