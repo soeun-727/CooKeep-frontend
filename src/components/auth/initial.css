@@ -1,0 +1,33 @@
+.initial-page {
+  --initial-brand-top: max(
+    env(safe-area-inset-top, 0px),
+    clamp(24px, calc(55dvh - 306px), 140px)
+  );
+  min-height: max(600px, 100dvh);
+}
+
+.initial-brand {
+  padding-top: var(--initial-brand-top);
+}
+
+.initial-animation {
+  height: clamp(198px, calc(6dvh + 162px), 210px);
+  margin-top: clamp(8px, calc(18dvh - 100px), 48px);
+}
+
+.initial-login {
+  padding-top: 12px;
+  padding-bottom: max(34px, env(safe-area-inset-bottom, 0px));
+}
+
+.initial-confetti-top {
+  top: clamp(12px, calc(22dvh - 120px), 57px);
+}
+
+.initial-confetti-right {
+  top: clamp(66px, calc(22dvh - 67px), 112px);
+}
+
+.initial-confetti-left {
+  top: calc(var(--initial-brand-top) + 128px);
+}
