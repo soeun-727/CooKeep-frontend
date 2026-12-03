@@ -18,6 +18,7 @@ export interface DailyRecipe {
   dailyRecipeId: number;
   title: string;
   recipeImageUrl: string;
+  croppedImageUrl?: string | null;
   isPublic: boolean;
   createdAt: string;
   liked: boolean;
@@ -52,6 +53,7 @@ export interface CreateDailyRecipeRequest {
   title?: string;
   description?: string;
   recipeImageUrl?: string;
+  croppedImageUrl?: string;
 }
 
 export interface CreateDailyRecipeResponse {
@@ -70,6 +72,7 @@ export interface MyRecipeDetail {
   title: string;
   description: string;
   recipeImageUrl: string;
+  croppedImageUrl?: string | null;
   isPublic: boolean;
   createdAt: string;
   reward?: CookieReward | null;
@@ -90,6 +93,7 @@ export interface UpdateDailyRecipeRequest {
   title?: string;
   description?: string;
   recipeImageUrl?: string;
+  croppedImageUrl?: string;
   deleteRecipeImage?: boolean;
 }
 

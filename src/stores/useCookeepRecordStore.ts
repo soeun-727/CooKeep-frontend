@@ -6,10 +6,12 @@ import {
 } from "@/api/myRecipe";
 import { create } from "zustand";
 import { enqueueGlobalRewards } from "@/utils/cookieReward";
+import { CropArea } from "@/api/image";
 
 export interface RecordImage {
-  url: string;
-  file?: File;
+  url: string; // 화면 표시용 (크롭된 미리보기)
+  file?: File; // 업로드할 파일
+  crop?: CropArea; // 서버로 보낼 크롭 좌표
 }
 
 interface RecordState {

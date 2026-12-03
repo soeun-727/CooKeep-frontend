@@ -20,7 +20,7 @@ import LoadingScreen from "@/components/ui/LoadingScreen";
 import { RecipeInfoDetail } from "@/components/ui/RecipeInfoDetail";
 import WeeklyGoalModal from "@/components/ui/WeeklyGoalModal";
 
-import { compressAndUploadImage } from "@/utils/imageUpload";
+import { uploadImage } from "@/api/image";
 import { setTodayRecord } from "@/utils/record";
 
 export default function RecordWritePage() {
@@ -65,7 +65,7 @@ export default function RecordWritePage() {
     };
 
     fetchDetail();
-  }, [selectedRecipeId, setTitle, title]);
+  }, [selectedRecipeId, setTitle]);
 
   useEffect(() => {
     if (isSuccess) return;
@@ -89,16 +89,22 @@ export default function RecordWritePage() {
     setIsUploading(true);
 
     try {
-      const imageUrl = image?.file
-        ? await compressAndUploadImage(image.file)
-        : image?.url || "";
+      let recipeImageUrl = "";
+      let croppedImageUrl: string | undefined;
+
+      if (image?.file && image.crop) {
+        const res = await uploadImage(image.file, image.crop);
+        recipeImageUrl = res.data.imageUrl;
+        croppedImageUrl = res.data.croppedImageUrl ?? undefined;
+      }
 
       const requestData = {
         aiRecipeId: selectedRecipeId,
-        isPublic: isPublic,
+        isPublic,
         title: title || recipeDetail.title,
         description: memo,
-        recipeImageUrl: imageUrl,
+        recipeImageUrl,
+        croppedImageUrl,
       };
 
       const response = await createDailyRecipe(requestData);
@@ -132,6 +138,7 @@ export default function RecordWritePage() {
   };
 
   const handleCancelConfirm = () => {
+    if (image?.url) URL.revokeObjectURL(image.url);
     resetRecord();
     navigate(-1);
   };
@@ -150,8 +157,9 @@ export default function RecordWritePage() {
 
         <RecordImageContent
           imageSrc={image?.url}
-          onImageChange={file => {
-            setImage({ url: URL.createObjectURL(file), file });
+          onImageChange={({ file, crop, previewUrl }) => {
+            if (image?.url) URL.revokeObjectURL(image.url);
+            setImage({ url: previewUrl, file, crop });
           }}
         />
         <RecipeTitle

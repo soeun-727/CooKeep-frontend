@@ -51,7 +51,7 @@ function RecordCard({
       {/* 요리 이미지 */}
       <img
         loading="lazy"
-        src={record.recipeImageUrl || tempFoodPhoto}
+        src={record.croppedImageUrl || record.recipeImageUrl || tempFoodPhoto}
         alt="요리 이미지"
         className="rounded-S h-25 w-25 flex-shrink-0 object-cover"
       />

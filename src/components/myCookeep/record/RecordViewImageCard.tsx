@@ -1,32 +1,35 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import FoodIcon from "@/assets/mycookeep/record/fork_knife_plate.svg?react";
 import temp from "@/assets/mycookeep/record/temp_food_photo.svg";
+import { ImageChangePayload, useImagePicker } from "@/hooks/useImagePicker";
+
+import ImageViewerModal from "./ImageViewerModal";
 
 interface RecordViewImageCardProps {
   title: string;
-  imageSrc?: string;
+  imageSrc?: string; // 크롭된 이미지 (카드에 표시)
+  originalSrc?: string; // 원본 이미지 (전체보기)
   isEditing: boolean;
-  isImageUploading?: boolean;
   onChangeTitle: (title: string) => void;
-  onImageFileSelect?: (file: File) => void; // 추가
-  onImageDelete?: () => void; // 추가
+  onImagePick?: (payload: ImageChangePayload) => void; // onImageFileSelect 대체
+  onImageDelete?: () => void;
 }
 
 export default function RecordViewImageCard({
   title,
   imageSrc,
+  originalSrc,
   isEditing,
-  // isImageUploading,
   onChangeTitle,
-  onImageFileSelect,
+  onImagePick,
   onImageDelete,
 }: RecordViewImageCardProps) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  // const [showImageOptions, setShowImageOptions] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-
-  // const showImageOptions = isEditing;
+  const [isViewerOpen, setIsViewerOpen] = useState(false);
+  const { openPicker, picker } = useImagePicker(payload =>
+    onImagePick?.(payload),
+  );
 
   return (
     <>
@@ -42,7 +45,10 @@ export default function RecordViewImageCard({
           <img
             src={imageSrc || temp}
             alt="요리 이미지"
-            className="h-full w-full object-cover"
+            className={`h-full w-full object-cover ${!isEditing && imageSrc ? "cursor-zoom-in" : ""}`}
+            onClick={() => {
+              if (!isEditing && imageSrc) setIsViewerOpen(true);
+            }}
           />
 
           {/* 수정 모드 overlay */}
@@ -71,10 +77,7 @@ export default function RecordViewImageCard({
                 >
                   {/* 변경 / 추가 버튼 */}
                   <button
-                    onClick={() => {
-                      fileInputRef.current?.click();
-                      // setShowImageOptions(false);
-                    }}
+                    onClick={openPicker}
                     className={`text-gray-0 h-[44px] rounded-[10px] text-[14px] font-semibold ${imageSrc ? "bg-green flex-1" : "bg-green w-[160px]"} `}
                   >
                     {imageSrc ? "변경" : "추가"}
@@ -103,18 +106,6 @@ export default function RecordViewImageCard({
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white" />
             </div>
           )} */}
-
-          <input
-            type="file"
-            accept="image/*"
-            ref={fileInputRef}
-            hidden
-            onChange={e => {
-              const file = e.target.files?.[0];
-              if (file) onImageFileSelect?.(file);
-              e.target.value = "";
-            }}
-          />
         </div>
 
         {/* 제목 영역 */}
@@ -178,6 +169,13 @@ export default function RecordViewImageCard({
             </div>
           </div>
         </div>
+      )}
+      {picker}
+      {isViewerOpen && imageSrc && (
+        <ImageViewerModal
+          src={originalSrc ?? imageSrc}
+          onClose={() => setIsViewerOpen(false)}
+        />
       )}
     </>
   );
