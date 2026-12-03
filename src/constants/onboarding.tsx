@@ -1,7 +1,7 @@
-import image1 from "@/assets/onboarding/guide_1.svg";
-import image2 from "@/assets/onboarding/guide_2.webp";
-import image3 from "@/assets/onboarding/guide_3.webp";
-import image4 from "@/assets/onboarding/guide_4.webp";
+import image1 from "@/assets/onboarding/guide-v21-1.png";
+import image2 from "@/assets/onboarding/guide-v21-2.png";
+import image3 from "@/assets/onboarding/guide-v21-3.png";
+import image4 from "@/assets/onboarding/guide-v21-4.png";
 
 export const ONBOARDING_GOALS = [
   { id: "cook", title: "주 n회 요리하기" },
