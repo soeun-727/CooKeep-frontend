@@ -187,7 +187,7 @@ export default function RecordDetailPage() {
 
         <div className="flex flex-col gap-6">
           <RecipeTitle
-            name={record.title}
+            name={isEditing ? tempTitle : record.title}
             category=""
             usedItems={record.content.ingredients.user_ingredients.length}
             editMode={isEditing}

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useMatch, useNavigate, useParams } from "react-router-dom";
 
 import { useRecipeFlowStore } from "@/stores/useRecipeFlowStore";
 import { useRecipeStore } from "@/stores/useRecipeStore";
@@ -17,12 +17,15 @@ interface RecipeHeaderProps {
 export default function RecipeHeader({ title }: RecipeHeaderProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const { sessionId: paramSessionId } = useParams();
+  const generatedResultMatch = useMatch("/recipe/result");
   const { sessionId: flowSessionId } = useRecipeFlowStore();
   const { pinned, toggleLike } = useRecipeStore();
   const navigate = useNavigate();
   const currentSessionId = paramSessionId
     ? Number(paramSessionId)
-    : flowSessionId;
+    : generatedResultMatch
+      ? flowSessionId
+      : null;
   const isLiked = pinned.some(p => p.sessionId === currentSessionId);
 
   const toggleSidebar = () => {
@@ -83,7 +86,11 @@ export default function RecipeHeader({ title }: RecipeHeaderProps) {
       </header>
 
       {/* 사이드바 */}
-      <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+      <Sidebar
+        currentSessionId={currentSessionId}
+        isOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
+      />
     </>
   );
 }
