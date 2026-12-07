@@ -1,14 +1,10 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import {
   WeeklyRecipeDetailResponse,
   getWeeklyRecipeDetail,
 } from "@/api/cookeeps";
-import {
-  checkRecipeBookmarkStatus,
-  checkRecipeLikeStatus,
-} from "@/api/myRecipe";
 import { useCookeepRecordStore } from "@/stores/useCookeepRecordStore";
 
 import RecipeDetailContentSection from "@/components/cookeeps/recipedetail/RecipeDetailContentSection";
@@ -18,11 +14,11 @@ import RecipeDetailMemo from "@/components/cookeeps/recipedetail/RecipeDetailMem
 import RecipeDetailUserMeta from "@/components/cookeeps/recipedetail/RecipeDetailUserMeta";
 import RecipeDetailYoutube from "@/components/cookeeps/recipedetail/RecipeDetailYoutubeCard";
 import LoadingScreen from "@/components/ui/LoadingScreen";
+
 import { getFeatureLabel } from "@/constants/recipeDifficulty";
 
 export default function RecipeDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const records = useCookeepRecordStore(state => state.records);
   const updateRecordLike = useCookeepRecordStore(
     state => state.updateRecordLike,
   );
@@ -32,24 +28,18 @@ export default function RecipeDetailPage() {
   const [recipe, setRecipe] = useState<WeeklyRecipeDetailResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const storeRecord = records.find(r => String(r.dailyRecipeId) === id);
-  const isLiked = storeRecord ? storeRecord.liked : recipe?.liked;
-  const isBookmarked = storeRecord
-    ? storeRecord.bookmarked
-    : recipe?.bookmarked;
-
   const handleLikeToggle = async () => {
-    if (!id || !recipe) return;
+    if (!id || !recipe?.canLike) return;
 
-    const prevLiked = recipe.liked;
+    const prevLiked = recipe.isLiked;
     const prevCount = recipe.likeCount;
 
     setRecipe(prev =>
       prev
         ? {
             ...prev,
-            liked: !prev.liked,
-            likeCount: prev.liked ? prev.likeCount - 1 : prev.likeCount + 1,
+            isLiked: !prev.isLiked,
+            likeCount: prev.isLiked ? prev.likeCount - 1 : prev.likeCount + 1,
           }
         : prev,
     );
@@ -59,10 +49,10 @@ export default function RecipeDetailPage() {
 
       if (updatedData) {
         setRecipe(prev =>
-          prev
+          prev?.dailyRecipeId === recipe.dailyRecipeId
             ? {
                 ...prev,
-                liked: updatedData.liked,
+                isLiked: updatedData.liked,
                 likeCount: updatedData.likeCount,
               }
             : prev,
@@ -71,18 +61,20 @@ export default function RecipeDetailPage() {
     } catch (error) {
       console.error("좋아요 업데이트 실패:", error);
       setRecipe(prev =>
-        prev ? { ...prev, liked: prevLiked, likeCount: prevCount } : prev,
+        prev?.dailyRecipeId === recipe.dailyRecipeId
+          ? { ...prev, isLiked: prevLiked, likeCount: prevCount }
+          : prev,
       );
     }
   };
 
   const handleBookmarkToggle = async () => {
-    if (!id || !recipe) return;
+    if (!id || !recipe?.canBookmark) return;
 
-    const prevBookmarked = recipe.bookmarked;
+    const prevBookmarked = recipe.isBookmarked;
 
     setRecipe(prev =>
-      prev ? { ...prev, bookmarked: !prev.bookmarked } : prev,
+      prev ? { ...prev, isBookmarked: !prev.isBookmarked } : prev,
     );
 
     try {
@@ -90,50 +82,60 @@ export default function RecipeDetailPage() {
 
       if (updatedData) {
         setRecipe(prev =>
-          prev ? { ...prev, bookmarked: updatedData.bookmarked } : prev,
+          prev?.dailyRecipeId === recipe.dailyRecipeId
+            ? { ...prev, isBookmarked: updatedData.bookmarked }
+            : prev,
         );
       }
     } catch (error) {
       console.error("북마크 업데이트 실패:", error);
       setRecipe(prev =>
-        prev ? { ...prev, bookmarked: prevBookmarked } : prev,
+        prev?.dailyRecipeId === recipe.dailyRecipeId
+          ? { ...prev, isBookmarked: prevBookmarked }
+          : prev,
       );
-      alert("본인의 레시피는 북마크할 수 없습니다.");
     }
   };
 
   useEffect(() => {
     if (!id) return;
 
+    const controller = new AbortController();
     setIsLoading(true);
     setRecipe(null);
 
     const fetchFullDetail = async () => {
       try {
-        const [detailData, likeStatus, bookmarkStatus] = await Promise.all([
-          getWeeklyRecipeDetail(id),
-          checkRecipeLikeStatus(Number(id)),
-          checkRecipeBookmarkStatus(Number(id)),
-        ]);
-
-        setRecipe({
-          ...detailData,
-          liked: likeStatus.liked,
-          likeCount: likeStatus.likeCount,
-          bookmarked: bookmarkStatus.bookmarked,
-        });
+        const detail = await getWeeklyRecipeDetail(id, controller.signal);
+        if (!controller.signal.aborted) setRecipe(detail);
       } catch (error) {
-        console.error("데이터 통합 로드 실패:", error);
+        if (!controller.signal.aborted) {
+          console.error("레시피 상세 조회 실패:", error);
+        }
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) setIsLoading(false);
       }
     };
 
     fetchFullDetail();
+    return () => controller.abort();
   }, [id]);
 
-  if (isLoading || !recipe) {
+  if (id && isLoading) {
     return <LoadingScreen />;
+  }
+
+  if (!id || !recipe) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 text-center">
+        <p role="alert" className="typo-m text-gray-50">
+          레시피를 불러오지 못했어요.
+        </p>
+        <Link to="/cookeeps" className="typo-m-strong text-green-deep">
+          쿠킵스로 돌아가기
+        </Link>
+      </div>
+    );
   }
 
   return (
@@ -141,8 +143,10 @@ export default function RecipeDetailPage() {
       <div className="sticky top-0 w-full">
         <RecipeDetailHeader
           title="레시피 보기"
-          isLiked={!!isLiked}
-          isBookmarked={!!isBookmarked}
+          isLiked={recipe.isLiked}
+          isBookmarked={recipe.isBookmarked}
+          canLike={recipe.canLike}
+          canBookmark={recipe.canBookmark}
           onLike={handleLikeToggle}
           onBookmark={handleBookmarkToggle}
         />

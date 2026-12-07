@@ -73,16 +73,39 @@ export interface WeeklyRecipeDetailResponse {
   title: string;
   feature: string;
   featureName: string;
-  liked: boolean;
-  bookmarked: boolean;
+  isLiked: boolean;
+  isBookmarked: boolean;
+  canLike: boolean;
+  canBookmark: boolean;
 }
 
+type WeeklyRecipeDetailDto = Omit<WeeklyRecipeDetailResponse, "content"> & {
+  content: string | RecipeDetailContent;
+};
+
 /** [GET] 이번 주 공개 레시피 상세 조회 */
-export const getWeeklyRecipeDetail = async (dailyRecipeId: string) => {
-  const res = await api.get<{ data: WeeklyRecipeDetailResponse }>(
+export const getWeeklyRecipeDetail = async (
+  dailyRecipeId: string,
+  signal?: AbortSignal,
+): Promise<WeeklyRecipeDetailResponse> => {
+  const res = await api.get<{ data: WeeklyRecipeDetailDto }>(
     `/api/cookeeps/recipes/${dailyRecipeId}`,
+    { signal },
   );
-  return res.data.data;
+  const detail = res.data.data;
+  const content: RecipeDetailContent =
+    typeof detail.content === "string"
+      ? JSON.parse(detail.content)
+      : detail.content;
+
+  if (
+    !Array.isArray(content?.ingredients?.user_ingredients) ||
+    !Array.isArray(content.steps)
+  ) {
+    throw new Error("레시피 상세 내용 형식이 올바르지 않습니다.");
+  }
+
+  return { ...detail, content };
 };
 
 /** [GET] 이번 주 전체 레시피 목록 조회 (필터/페이징) */
