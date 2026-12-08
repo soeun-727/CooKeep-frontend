@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 
 import CookieIcon from "@/assets/cookie_icon.svg?react";
-import MailNotiIcon from "@/assets/fixed/AppBar/mail_notification.svg?react";
+// import MailNotiIcon from "@/assets/fixed/AppBar/mail_notification.svg?react";
 import SettingIcon from "@/assets/fixed/AppBar/setting.svg?react";
 
 interface AppBarProps {
@@ -17,7 +17,7 @@ export const AppBar = ({ cookieCount }: AppBarProps) => {
           <p className="typo-label text-gray-80">{cookieCount}개</p>
         </div>
       )}
-      <MailNotiIcon className="h-10 w-10" />
+      {/* <MailNotiIcon className="h-10 w-10" /> */}
       <button
         type="button"
         onClick={() => navigate("/settings")}
