@@ -1,13 +1,15 @@
 import { useIngredientStore } from "@/stores/useIngredientStore";
 
 import BackIcon from "@/assets/back.svg?react";
-import HeartIcon from "@/assets/icons/heart_vector.svg?react";
 import BookmarkVector from "@/assets/cookeeps/bookmark_vector.svg?react";
+import HeartIcon from "@/assets/icons/heart_vector.svg?react";
 
 interface RecipeDetailHeaderProps {
   title: string;
   isLiked: boolean;
   isBookmarked: boolean;
+  canLike: boolean;
+  canBookmark: boolean;
   onLike: () => void;
   onBookmark: () => void;
   onBack?: () => void;
@@ -17,6 +19,8 @@ export const RecipeDetailHeader = ({
   title,
   isLiked,
   isBookmarked,
+  canLike,
+  canBookmark,
   onLike,
   onBookmark,
   onBack,
@@ -49,8 +53,12 @@ export const RecipeDetailHeader = ({
 
       <div className="flex items-center">
         <button
+          type="button"
+          aria-label="좋아요"
+          aria-pressed={isLiked}
+          disabled={!canLike}
           onClick={onLike}
-          className="flex aspect-square h-10 w-10 items-center justify-end"
+          className="flex aspect-square h-10 w-10 items-center justify-end disabled:opacity-50"
         >
           <HeartIcon
             className={`stroke-gray-10 h-[21px] w-6 fill-current ${
@@ -60,8 +68,12 @@ export const RecipeDetailHeader = ({
         </button>
 
         <button
+          type="button"
+          aria-label="북마크"
+          aria-pressed={isBookmarked}
+          disabled={!canBookmark}
           onClick={onBookmark}
-          className="flex aspect-square h-10 w-10 items-center justify-end"
+          className="flex aspect-square h-10 w-10 items-center justify-end disabled:opacity-50"
         >
           <BookmarkVector
             className={`text-gray-30 h-[21px] w-[22px] stroke-2 ${
