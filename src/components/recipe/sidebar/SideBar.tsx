@@ -15,11 +15,16 @@ import TextField from "@/components/ui/TextField";
 import Recipe from "./Recipe";
 
 interface SidebarProps {
+  currentSessionId: number | null;
   isOpen: boolean;
   onClose: () => void;
 }
 
-export default function Sidebar({ isOpen, onClose }: SidebarProps) {
+export default function Sidebar({
+  currentSessionId,
+  isOpen,
+  onClose,
+}: SidebarProps) {
   const navigate = useNavigate();
 
   const {
@@ -59,7 +64,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     try {
       await deleteSession(recipeId);
 
-      if (window.location.pathname.includes(String(recipeId))) {
+      if (recipeId === currentSessionId) {
         navigate("/recipe");
       }
     } catch {
@@ -106,34 +111,29 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         .filter(item =>
           item.title.toLowerCase().includes(searchTerm.toLowerCase()),
         )
-        .map(item => {
-          const isCurrentActive = window.location.pathname.includes(
-            String(item.sessionId),
-          );
-          return (
-            <Recipe
-              key={item.sessionId}
-              isLiked={isLiked}
-              name={item.title}
-              searchTerm={searchTerm}
-              isActive={isCurrentActive}
-              onLike={() => toggleLike(item.sessionId)}
-              onRename={() => {
-                setSelectedRecipe({ id: item.sessionId, name: item.title });
-                setRenameInput(item.title);
-                setIsRenameModalOpen(true);
-              }}
-              onDelete={() => {
-                setSelectedRecipe({ id: item.sessionId, name: item.title });
-                setIsDeleteModalOpen(true);
-              }}
-              onSelect={() => {
-                onClose();
-                navigate(`/recipe/result/${item.sessionId}`);
-              }}
-            />
-          );
-        })}
+        .map(item => (
+          <Recipe
+            key={item.sessionId}
+            isLiked={isLiked}
+            name={item.title}
+            searchTerm={searchTerm}
+            isActive={item.sessionId === currentSessionId}
+            onLike={() => toggleLike(item.sessionId)}
+            onRename={() => {
+              setSelectedRecipe({ id: item.sessionId, name: item.title });
+              setRenameInput(item.title);
+              setIsRenameModalOpen(true);
+            }}
+            onDelete={() => {
+              setSelectedRecipe({ id: item.sessionId, name: item.title });
+              setIsDeleteModalOpen(true);
+            }}
+            onSelect={() => {
+              onClose();
+              navigate(`/recipe/result/${item.sessionId}`);
+            }}
+          />
+        ))}
     </div>
   );
 
