@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
-import { carIcon, elecIcon, treeIcon, triButton } from "../../../assets";
-import CircleGraph from "./CircleGraph";
-import { ConsumptionReport, getConsumptionReport } from "../../../api/stats";
-import LoadingScreen from "../../ui/LoadingScreen";
+
+import { ConsumptionReport, getConsumptionReport } from "@/api/stats";
+
+import CarIcon from "@/assets/mycookeep/car.svg?react";
+import CloudIcon from "@/assets/mycookeep/cloud.svg?react";
+import ElecIcon from "@/assets/mycookeep/elec.svg?react";
+import TreeIcon from "@/assets/mycookeep/tree.svg?react";
 
 export default function Statistics() {
-  const [isExpanded, setIsExpanded] = useState(false);
   const [report, setReport] = useState<ConsumptionReport | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const fetchReport = async () => {
@@ -16,8 +17,6 @@ export default function Statistics() {
         setReport(data);
       } catch (error) {
         console.error("리포트 데이터 로드 실패:", error);
-      } finally {
-        setIsLoading(false);
       }
     };
     fetchReport();
@@ -32,96 +31,84 @@ export default function Statistics() {
     consumedNearExpiry: report?.consumedNearExpiryCount || 0,
   };
 
-  if (isLoading) return <LoadingScreen />;
-
   return (
-    <div className="h-[354px] py-6 w-full flex flex-col items-center bg-white overflow-hidden relative">
-      <div
-        className={`flex flex-col items-center w-full transition-transform duration-500 ease-in-out ${
-          isExpanded ? "-translate-y-[230px]" : "translate-y-0"
-        }`}
-      >
-        <div className="flex flex-col items-center w-full h-[307px] shrink-0">
-          <div className="flex flex-col typo-caption text-white bg-black rounded-[6px] w-[157px] h-[26px] text-center justify-center mt-5">
-            나의 식재료 소비 달성 현황
-          </div>
+    <div className="relative flex w-full flex-col items-center gap-2">
+      <h1 className="text-gray-80 typo-l-strong w-full px-1 text-left">
+        이번 달 식재료 소비 현황
+      </h1>
 
-          <div className="flex w-77 mt-6 justify-between pt-[6.5px]">
-            <div className="flex flex-col gap-[6.5px] w-1/2 items-center justify-center">
-              <CircleGraph percentage={stats.totalRate} />
-              <span className="typo-caption !text-[10px] text-zinc-500 text-center leading-tight">
-                (실제 소비 음식/전체 음식) %
-              </span>
-            </div>
-            <div className="flex flex-col gap-[6.5px] w-1/2 items-center justify-center">
-              <CircleGraph percentage={stats.nearExpiryRate} />
-              <span className="typo-caption !text-[10px] text-zinc-500 text-center leading-tight">
-                (실제 소비 음식/폐기 임박 음식) %
-              </span>
-            </div>
-          </div>
+      <section className="bg-gray-0 rounded-L border-gray-10 flex w-full gap-3 border px-3 py-4">
+        <div className="flex flex-1 flex-col items-center gap-1">
+          <p className="typo-h1 text-green">{stats.totalRate.toFixed(0)}%</p>
+          <span className="typo-caption text-gray-50">전체 식재료 소비율</span>
+        </div>
 
-          <div className="mt-[31px] typo-body2 text-center">
+        <div className="bg-gray-10 h-[62px] w-[1px]" />
+
+        <div className="flex flex-1 flex-col items-center gap-1">
+          <p className="typo-h1 text-green">
+            {stats.nearExpiryRate.toFixed(0)}%
+          </p>
+          <span className="typo-caption text-gray-50">임박 식재료 소비율</span>
+        </div>
+      </section>
+
+      <section className="bg-gray-0 rounded-L border-gray-10 flex w-full flex-col gap-3 border px-3 py-4">
+        <div className="flex gap-3">
+          <CloudIcon className="h-10 w-10" />
+          <p className="typo-m text-gray-80">
             유통기한 임박 식재료 3개를 요리하면
             <br />
-            <span className="text-(--color-green) font-bold">0.8kg</span>의 CO₂
+            <span className="text-green-deep typo-m-strong">0.8kg</span>의 CO₂
             배출을 줄일 수 있어요
-          </div>
-
-          <button
-            onClick={() => setIsExpanded(!isExpanded)}
-            className="flex flex-col mt-2 w-[62px] h-[29px] items-center justify-start focus:outline-none"
-          >
-            <img
-              src={triButton}
-              className={`p-2 transition-transform duration-500 ease-in-out ${
-                isExpanded ? "rotate-180" : "rotate-0"
-              }`}
-              alt="expand button"
-            />
-          </button>
+          </p>
         </div>
 
-        {/* [영역 2]: 올라오면서 보여질 상세 화면 (애니메이션 컨테이너 '내부'로 이동) */}
-        <div className="flex flex-col items-center w-full px-4 pt-5 shrink-0">
-          <div className="flex gap-2 justify-center mb-6">
-            <div className="flex flex-col items-center gap-[14px]">
-              <img
-                src={treeIcon}
-                alt="tree"
-                className="w-20 h-20 object-contain"
-              />
-              <div className="text-[10px] whitespace-nowrap rounded-[100px] px-3 py-1 bg-[#E6FBEB] text-[#1DAD64] font-medium">
-                나무 0.03그루 심기
-              </div>
-            </div>
-            <div className="flex flex-col items-center gap-[14px]">
-              <img
-                src={carIcon}
-                alt="car"
-                className="w-20 h-20 object-contain"
-              />
-              <div className="text-[10px] whitespace-nowrap rounded-[100px] px-3 py-1 bg-[#E6FBEB] text-[#1DAD64] font-medium">
-                자동차 4km 미주행
-              </div>
-            </div>
-            <div className="flex flex-col items-center gap-[14px]">
-              <img
-                src={elecIcon}
-                alt="elec"
-                className="w-20 h-20 object-contain"
-              />
-              <div className="text-[10px] whitespace-nowrap rounded-[100px] px-3 py-1 bg-[#E6FBEB] text-[#1DAD64] font-medium">
-                자동차 4km 미주행
-              </div>
+        <div className="bg-gray-10 h-[1px] w-full" />
+
+        <h2 className="typo-m-strong text-gray-80 w-full px-1 text-left">
+          생활 속 효과로 알아보기
+        </h2>
+
+        <div className="flex w-full items-center justify-center gap-6">
+          <div className="flex flex-col items-center gap-3">
+            <figure className="bg-green-light flex h-[70px] w-[70px] items-center justify-center rounded-full">
+              <TreeIcon className="h-[50px] w-[50px]" />
+            </figure>
+
+            <div className="typo-label flex flex-col items-center">
+              <p className="text-green-deep">0.03그루</p>
+              <p className="text-gray-50">나무 심기</p>
             </div>
           </div>
 
-          <span className="typo-caption text-zinc-400 text-[10px] text-center">
-            국제 평균 식품 폐기물 탄소 배출 계수 기준 추정치
-          </span>
+          <div className="flex flex-col items-center gap-3">
+            <figure className="bg-green-light flex h-[70px] w-[70px] items-center justify-center rounded-full">
+              <CarIcon className="h-[50px] w-[50px]" />
+            </figure>
+
+            <div className="typo-label flex flex-col items-center">
+              <p className="text-green-deep">4km</p>
+              <p className="text-gray-50">자동차 미주행</p>
+            </div>
+          </div>
+
+          <div className="flex flex-col items-center gap-3">
+            <figure className="bg-green-light flex h-[70px] w-[70px] items-center justify-center rounded-full">
+              <ElecIcon className="h-[50px] w-[50px]" />
+            </figure>
+
+            <div className="typo-label flex flex-col items-center">
+              <p className="text-green-deep">약 2시간</p>
+              <p className="text-gray-50">전기 절약</p>
+            </div>
+          </div>
         </div>
-      </div>
+
+        <span className="typo-caption text-center text-gray-50">
+          국제 평균 식품 폐기물 탄소 배출 계수 기준 추정치
+        </span>
+      </section>
     </div>
   );
 }

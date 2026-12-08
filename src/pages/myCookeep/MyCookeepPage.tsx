@@ -1,18 +1,29 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import MyCookeepTabBar from "../../components/myCookeep/fixed/MyCookeepTabBar";
-import Profile from "../../components/myCookeep/fixed/Profile";
-import Statistics from "../../components/myCookeep/contents/Statistics";
-import Calendar from "../../components/myCookeep/contents/Calendar";
-import RecordEntry from "../../components/myCookeep/record/RecordEntry";
-import AddMoreModal from "../../components/myCookeep/record/AddMoreModal";
-import { hasTodayRecord } from "../../utils/record";
-import RecordCard from "../../components/myCookeep/record/RecordCard";
-import { getDailyRecipesByDate } from "../../api/myRecipe";
-import { useCookeepRecordStore } from "../../stores/useCookeepRecordStore";
-import { useCookeepsStore } from "../../stores/useCookeepsStore";
 
-type TabType = "record" | "calendar" | "statistics";
+import { useCookeepsStore } from "@/stores/useCookeepsStore";
+import { useMyCookeepStore } from "@/stores/useMyCookeepStore";
+
+import { ExcludedIngredientContent } from "@/components/myCookeep/fixed/ExcludedIngredientContent";
+import { MyCookeepGoal } from "@/components/myCookeep/fixed/MyCookeepGoal";
+import MyCookeepTabBar from "@/components/myCookeep/fixed/MyCookeepTabBar";
+import { ProfileContent } from "@/components/myCookeep/fixed/ProfileContent";
+import {
+  RenderContent,
+  TabType,
+} from "@/components/myCookeep/main/RenderContent";
+import AddMoreModal from "@/components/myCookeep/record/AddMoreModal";
+import { AppBar } from "@/components/ui/AppHeader";
+
+import { useCalendarRecordSelection } from "@/hooks/useCalendarRecordSelection";
+
+import { hasTodayRecord } from "@/utils/record";
+
+const getKstToday = () => {
+  return new Date(new Date().getTime() + 9 * 60 * 60 * 1000)
+    .toISOString()
+    .split("T")[0];
+};
 
 export default function MyCookeepPage() {
   const location = useLocation();
@@ -20,39 +31,30 @@ export default function MyCookeepPage() {
 
   const [activeTab, setActiveTab] = useState<TabType>("record");
   const [dismissed, setDismissed] = useState(false);
-  const [selectedDate, setSelectedDate] = useState<string>("");
-  const records = useCookeepRecordStore((s) => s.records);
-  const setRecords = useCookeepRecordStore((s) => s.setRecords);
-  const [enteredByBottomTab, setEnteredByBottomTab] = useState(
-    location.state?.fromTab === true,
-  );
-  // 쿠키 개수 표시
-  const fetchCookies = useCookeepsStore((s) => s.fetchCookies); // 추가
+  const {
+    selectedDate,
+    records,
+    fetchDailyData,
+    handleCalendarDateClick,
+    handleCalendarMonthChange,
+    reset: resetCalendarSelection,
+  } = useCalendarRecordSelection();
+  const [enteredByBottomTab, setEnteredByBottomTab] = useState(false);
+  const fetchCookies = useCookeepsStore(s => s.fetchCookies);
+  const fetchProfile = useMyCookeepStore(s => s.fetchProfile);
 
   useEffect(() => {
-    fetchCookies(); // 추가
-  }, [fetchCookies]);
+    fetchCookies();
+    fetchProfile();
+  }, [fetchCookies, fetchProfile]);
 
-  const getKstToday = () => {
-    return new Date(new Date().getTime() + 9 * 60 * 60 * 1000)
-      .toISOString()
-      .split("T")[0];
-  };
-
-  const fetchDailyData = useCallback(
-    async (dateStr: string) => {
-      try {
-        const response = await getDailyRecipesByDate(dateStr);
-        if (response.status === "OK") {
-          setRecords(response.data);
-        }
-      } catch (error) {
-        console.error("레시피 조회 실패:", error);
-        setRecords([]);
-      }
-    },
-    [setRecords],
-  );
+  // /mycookeep는 단일 라우트라 하단 탭 재진입 시 컴포넌트가 리마운트되지 않아
+  // location.state 변화를 별도로 감지해야 함
+  useEffect(() => {
+    if (location.state?.fromTab) {
+      setEnteredByBottomTab(true);
+    }
+  }, [location.key, location.state]);
 
   useEffect(() => {
     if (activeTab === "record") {
@@ -60,25 +62,33 @@ export default function MyCookeepPage() {
     }
   }, [activeTab, fetchDailyData]);
 
-  const handleDateClick = (dateStr: string) => {
-    const requestDate = dateStr.replaceAll(".", "-");
-    fetchDailyData(requestDate);
-  };
+  const handleTabChange = useCallback(
+    (tab: string) => {
+      if (tab === "record" || tab === "calendar" || tab === "statistics") {
+        setActiveTab(tab as TabType);
+        resetCalendarSelection();
+        setDismissed(false);
+        setEnteredByBottomTab(false);
+      }
+    },
+    [resetCalendarSelection],
+  );
 
-  const handleTabChange = (tab: string) => {
-    if (tab === "record" || tab === "calendar" || tab === "statistics") {
-      setActiveTab(tab);
-      setSelectedDate(""); // 추가: 상세 보기 상태 초기화
-      setDismissed(false);
-      setEnteredByBottomTab(false);
-    }
-  };
+  const handleActiveTabClick = useCallback(
+    (tab: string) => {
+      if (tab === "calendar") {
+        resetCalendarSelection();
+      }
+    },
+    [resetCalendarSelection],
+  );
 
-  const handleActiveTabClick = (tab: string) => {
-    if (tab === "calendar") {
-      setRecords([]);
-    }
-  };
+  const handleDismiss = useCallback(() => setDismissed(true), []);
+
+  const handleConfirm = useCallback(() => {
+    setDismissed(true);
+    navigate("/mycookeep/record/select");
+  }, [navigate]);
 
   const shouldShowAddMoreModal =
     activeTab === "record" &&
@@ -86,70 +96,40 @@ export default function MyCookeepPage() {
     hasTodayRecord() &&
     !dismissed;
 
-  const renderContent = () => {
-    switch (activeTab) {
-      case "calendar":
-        // 사용자가 날짜를 클릭해서 selectedDate가 생겼고, 데이터가 있을 때만 상세를 보여줌
-        if (selectedDate && records.length > 0) {
-          return (
-            <div className="flex flex-col items-center gap-6 px-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
-              {/* 뒤로가기 버튼 등이 있으면 더 좋겠네요! */}
-              <button
-                onClick={() => setSelectedDate("")}
-                className="self-start text-sm text-gray-500"
-              >
-                ← 캘린더로 돌아가기
-              </button>
-              {records.map((record) => (
-                <RecordCard key={record.dailyRecipeId} record={record} />
-              ))}
-            </div>
-          );
-        }
-        return (
-          <Calendar
-            onDateClick={(date) => {
-              setSelectedDate(date);
-              handleDateClick(date);
-            }}
-          />
-        );
-
-      case "statistics":
-        return <Statistics />;
-
-      case "record":
-      default:
-        return <RecordEntry records={records} />;
-    }
-  };
+  const cookieCount = useCookeepsStore(s => s.cookie);
 
   return (
-    <div className="relative flex flex-col h-full min-h-0">
-      <div className="shrink-0">
-        <Profile />
+    <div className="relative mb-6 flex flex-col gap-[30px] px-4">
+      <AppBar cookieCount={cookieCount} />
+      <section className="flex flex-col gap-6">
+        <ProfileContent />
 
-        <div className="mt-6">
+        {/* 이번 주 목표 및 못먹는 재료 */}
+        <div className="flex flex-col gap-2">
+          <MyCookeepGoal />
+          <ExcludedIngredientContent />
+        </div>
+
+        {/* 마이쿠킵 탭바 및 렌더페이지 */}
+        <div className="flex flex-col gap-4">
           <MyCookeepTabBar
             activeTab={activeTab}
             onTabChange={handleTabChange}
             onActiveTabClick={handleActiveTabClick}
           />
-        </div>
-      </div>
 
-      <div className="flex-1 mt-[10px] pb-15 overflow-y-auto no-scrollbar">
-        {renderContent()}
-      </div>
+          <RenderContent
+            activeTab={activeTab}
+            records={records}
+            selectedDate={selectedDate}
+            onCalendarDateClick={handleCalendarDateClick}
+            onCalendarMonthChange={handleCalendarMonthChange}
+          />
+        </div>
+      </section>
 
       {shouldShowAddMoreModal && (
-        <AddMoreModal
-          onCancel={() => setDismissed(true)}
-          onConfirm={() => {
-            setDismissed(true);
-            navigate("/mycookeep/record/select");
-          }}
-        />
+        <AddMoreModal onCancel={handleDismiss} onConfirm={handleConfirm} />
       )}
     </div>
   );

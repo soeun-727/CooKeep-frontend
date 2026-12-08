@@ -1,4 +1,5 @@
 import api from "./axios";
+import { RecipeStep } from "./dailyAiRecipe";
 
 export interface RecipeRankItem {
   dailyRecipeId: number;
@@ -6,7 +7,8 @@ export interface RecipeRankItem {
   rank: number;
   recipeImageUrl: string | null;
   title: string;
-  nickname: string; // 추가
+  nickname: string;
+  description?: string | null;
 }
 
 export interface WateringRankItem {
@@ -28,22 +30,29 @@ export interface WeeklyRecipesResponse {
   number: number; // 현재 페이지 번호
 }
 
-export interface IngredientItem {
+/** user_ingredients 전용: 유저가 보유한 재료 */
+export interface UserIngredientItem {
+  name: string;
+  unit: string;
+  quantity: number;
+  ingredientId: number;
+}
+
+/** optional_ingredients / additional_ingredients 공용 */
+export interface ExtraIngredientItem {
   name: string;
   unit: string;
   quantity: number;
   description?: string | null;
-  type?: string;
-  referenceId?: number;
 }
 
 export interface RecipeDetailContent {
   ingredients: {
-    user_ingredients: IngredientItem[];
-    optional_ingredients: IngredientItem[];
-    additional_ingredients: IngredientItem[];
+    user_ingredients: UserIngredientItem[];
+    optional_ingredients: ExtraIngredientItem[];
+    additional_ingredients: ExtraIngredientItem[];
   };
-  steps: string[];
+  steps: RecipeStep[];
   youtubeReferences: {
     url: string;
     title: string;
@@ -60,17 +69,43 @@ export interface WeeklyRecipeDetailResponse {
   likeCount: number;
   nickname: string;
   recipeImageUrl: string | null;
+  croppedImageUrl: string | null;
   title: string;
-  liked: boolean;
-  bookmarked: boolean;
+  feature: string;
+  featureName: string;
+  isLiked: boolean;
+  isBookmarked: boolean;
+  canLike: boolean;
+  canBookmark: boolean;
 }
 
+type WeeklyRecipeDetailDto = Omit<WeeklyRecipeDetailResponse, "content"> & {
+  content: string | RecipeDetailContent;
+};
+
 /** [GET] 이번 주 공개 레시피 상세 조회 */
-export const getWeeklyRecipeDetail = async (dailyRecipeId: string) => {
-  const res = await api.get<{ data: WeeklyRecipeDetailResponse }>(
+export const getWeeklyRecipeDetail = async (
+  dailyRecipeId: string,
+  signal?: AbortSignal,
+): Promise<WeeklyRecipeDetailResponse> => {
+  const res = await api.get<{ data: WeeklyRecipeDetailDto }>(
     `/api/cookeeps/recipes/${dailyRecipeId}`,
+    { signal },
   );
-  return res.data.data;
+  const detail = res.data.data;
+  const content: RecipeDetailContent =
+    typeof detail.content === "string"
+      ? JSON.parse(detail.content)
+      : detail.content;
+
+  if (
+    !Array.isArray(content?.ingredients?.user_ingredients) ||
+    !Array.isArray(content.steps)
+  ) {
+    throw new Error("레시피 상세 내용 형식이 올바르지 않습니다.");
+  }
+
+  return { ...detail, content };
 };
 
 /** [GET] 이번 주 전체 레시피 목록 조회 (필터/페이징) */
@@ -91,6 +126,7 @@ export interface AllRecipeItem {
   likeCount: number;
   recipeImageUrl: string | null;
   createdAt: string;
+  nickname: string;
 }
 
 export interface AllRecipesResponse {
@@ -113,19 +149,31 @@ export const getAllRecipes = async (
   return res.data.data;
 };
 
-export interface RankingResponse {
-  myWateringCount: number;
-  recipeRanking: RecipeRankItem[];
+export interface WateringRankingResponse {
   wateringRanking: WateringRankItem[];
+  myWateringCount: number;
 }
 
-/** [GET] 이번 주 랭킹 조회 (물주기 Top 3, 레시피 좋아요 Top 3) */
-export const getWeeklyRanking = async () => {
-  const res = await api.get<{ data: RankingResponse }>("/api/cookeeps/ranking");
+export interface RecipeRankingResponse {
+  recipeRanking: RecipeRankItem[];
+}
+
+/** [GET] 이번 달 물주기 랭킹 조회 */
+export const getWateringRanking =
+  async (): Promise<WateringRankingResponse> => {
+    const res = await api.get<{ data: WateringRankingResponse }>(
+      "/api/cookeeps/ranking/watering",
+    );
+    return res.data.data;
+  };
+
+/** [GET] 이번 주 인기 레시피 랭킹 조회 */
+export const getRecipeRanking = async (): Promise<RecipeRankingResponse> => {
+  const res = await api.get<{ data: RecipeRankingResponse }>(
+    "/api/cookeeps/ranking/recipes",
+  );
   return res.data.data;
 };
-
-// api/cookeeps.ts
 
 /** [GET] 온보딩 완료 여부 조회 */
 export const getOnboardingStatus = () => {

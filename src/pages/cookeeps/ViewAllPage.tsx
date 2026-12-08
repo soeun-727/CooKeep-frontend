@@ -1,10 +1,11 @@
-import { useNavigate, useOutletContext } from "react-router-dom";
-import AllItem from "../../components/cookeeps/lists/AllItem";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AllRecipeItem, getAllRecipes } from "../../api/cookeeps";
-import tempImage from "../../assets/cookeeps/main/temp_recipe_cookeeps.svg";
-import SortAll from "../../components/cookeeps/lists/SortAll";
-import WeeklyTopRecipesTab from "../../components/cookeeps/lists/WeeklyTopRecipesTab";
+import { useNavigate, useOutletContext } from "react-router-dom";
+
+import { AllRecipeItem, getAllRecipes } from "@/api/cookeeps";
+
+import SortAll from "@/components/cookeeps/lists/SortAll";
+import WeeklyTopRecipesTab from "@/components/cookeeps/lists/WeeklyTopRecipesTab";
+import RecipeListItem from "@/components/cookeeps/recipe/RecipeListItem";
 
 export default function ViewAllPage() {
   const navigate = useNavigate();
@@ -20,7 +21,6 @@ export default function ViewAllPage() {
   const [page, setPage] = useState(0);
   const [isLast, setIsLast] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
 
   const observerTarget = useRef<HTMLDivElement | null>(null);
 
@@ -43,7 +43,7 @@ export default function ViewAllPage() {
         const apiFilter = getApiFilter(sortOrder);
         const data = await getAllRecipes(apiFilter, currentPage);
 
-        setRecipes((prev) =>
+        setRecipes(prev =>
           isNewFilter ? data.content : [...prev, ...data.content],
         );
         setIsLast(data.last);
@@ -62,7 +62,7 @@ export default function ViewAllPage() {
     setIsLast(false);
     setRecipes([]); //추가
     fetchRecipes(0, true);
-  }, [sortOrder]); // fetchRecipes를 넣으면 무한 루프 위험이 있어 정렬 조건만 감시
+  }, [sortOrder]);
 
   // 5. 페이지 번호 변경 감지
   useEffect(() => {
@@ -76,12 +76,12 @@ export default function ViewAllPage() {
     if (!observerTarget.current || isLast || isLoading) return;
 
     const observer = new IntersectionObserver(
-      (entries) => {
+      entries => {
         if (entries[0].isIntersecting && !isLast && !isLoading) {
-          setPage((prev) => prev + 1);
+          setPage(prev => prev + 1);
         }
       },
-      { threshold: 0.1 }, // 1.0 보다는 0.1 정도가 더 매끄럽게 작동합니다.
+      { threshold: 0.1 },
     );
 
     observer.observe(observerTarget.current);
@@ -89,7 +89,7 @@ export default function ViewAllPage() {
   }, [isLast, isLoading]);
 
   // 7. 검색어 필터링
-  const filteredData = recipes.filter((item) =>
+  const filteredData = recipes.filter(item =>
     item.title.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
@@ -98,47 +98,45 @@ export default function ViewAllPage() {
   }
 
   return (
-    <div className="mt-[18px] pb-10 flex justify-center">
-      <div className="w-[361px]">
-        <div className="fixed bottom-[calc(74px+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-[361px] flex justify-center z-50">
-          <SortAll currentOrder={sortOrder} onSortChange={setSortOrder} />
-        </div>
-
-        {filteredData.length > 0 ? (
-          <div className="flex flex-col gap-3 items-center">
-            {filteredData.map((item, index) => (
-              <AllItem
-                key={item.dailyRecipeId}
-                rank={index + 1}
-                img={item.recipeImageUrl || tempImage}
-                title={item.title}
-                likes={item.likeCount}
-                isSelected={selectedId === item.dailyRecipeId}
-                onSelect={() => {
-                  setSelectedId(item.dailyRecipeId);
-                  navigate(`/cookeeps/${item.dailyRecipeId}?tab=${activeTab}`);
-                }}
-              />
-            ))}
-
-            {/* 무한 스크롤 트리거 */}
-            <div
-              ref={observerTarget}
-              className="h-10 w-full flex items-center justify-center"
-            >
-              {isLoading && (
-                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-green-500" />
-              )}
-            </div>
-          </div>
-        ) : (
-          !isLoading && (
-            <p className="mt-10 text-zinc-400 typo-body text-center">
-              검색 결과가 없습니다.
-            </p>
-          )
-        )}
+    <div className="flex w-full flex-col items-center gap-4 pb-10">
+      {/* TODO: navbar 바뀌면 다시 수정해야할 수도? */}
+      <div className="fixed bottom-[calc(74px+env(safe-area-inset-bottom))] left-1/2 z-50 flex -translate-x-1/2 justify-center">
+        <SortAll currentOrder={sortOrder} onSortChange={setSortOrder} />
       </div>
+
+      {filteredData.length > 0 ? (
+        <div className="flex w-full flex-col items-center gap-4 pt-1.5 pl-[5px]">
+          {filteredData.map((item, index) => (
+            <RecipeListItem
+              key={item.dailyRecipeId}
+              rank={index + 1}
+              title={item.title}
+              subtitle={item.nickname}
+              image={item.recipeImageUrl ?? undefined}
+              badge={{ type: "like", likes: item.likeCount }}
+              onSelect={() =>
+                navigate(`/cookeeps/${item.dailyRecipeId}?tab=${activeTab}`)
+              }
+            />
+          ))}
+
+          {/* 무한 스크롤 트리거 */}
+          <div
+            ref={observerTarget}
+            className="flex h-10 w-full items-center justify-center"
+          >
+            {isLoading && (
+              <div className="border-semantic-positive h-5 w-5 animate-spin rounded-full border-b-2" />
+            )}
+          </div>
+        </div>
+      ) : (
+        !isLoading && (
+          <p className="text-gray-30 typo-l mt-10 text-center">
+            검색 결과가 없습니다.
+          </p>
+        )
+      )}
     </div>
   );
 }

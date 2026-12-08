@@ -1,36 +1,74 @@
-// src/components/header/BackHeader.tsx
-import BackIcon from "../../assets/back.svg";
+import { useState } from "react";
 
-type BackHeaderProps = {
-  title: string;
-  onBack: () => void;
-};
+import { useIngredientStore } from "@/stores/useIngredientStore";
 
-const BackHeader = ({ title, onBack }: BackHeaderProps) => {
+import BackIcon from "@/assets/back.svg?react";
+import SortIcon from "@/assets/fridge/sort.svg?react";
+
+import { SortDropdown } from "../fridge/features/SortDropdown";
+
+interface BackHeaderProps {
+  title?: string;
+  sortIcon?: boolean;
+  recipeOptionMenu?: boolean;
+  onBack?: () => void;
+}
+
+export const BackHeader = ({
+  title,
+  sortIcon = false,
+  onBack,
+}: BackHeaderProps) => {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const { viewCategory, setViewCategory, setSortOrder } = useIngredientStore();
+
+  const handleBack = () => {
+    if (onBack) {
+      onBack();
+    } else if (viewCategory) {
+      setViewCategory("");
+    } else {
+      window.history.back();
+    }
+  };
+
   return (
-    <header
-      className="
-    fixed top-0 z-50
-    w-full max-w-[450px]
-    h-12
-    flex items-center
-    px-4 py-4
-    bg-[#FAFAFA]
-  "
-    >
+    <section className="relative flex h-10 w-full items-center justify-between py-2">
+      {/* 1. 뒤로가기 버튼 */}
       <button
         type="button"
-        onClick={onBack}
-        className="w-8 h-8 flex items-center justify-center"
+        onClick={() => handleBack()}
+        className="z-10 flex h-10 w-10 items-center justify-start"
       >
-        <img src={BackIcon} alt="뒤로가기" />
+        <BackIcon className="h-5 w-5" />
       </button>
+      {/* 2. 타이틀 (absolute 수평 중앙 정렬) */}
+      {title && (
+        <p className="typo-l-strong pointer-events-none absolute inset-x-0 text-center">
+          {title}
+        </p>
+      )}
+      {/* 3. 정렬 영역 */}
+      {sortIcon && (
+        <div className="relative z-10 flex h-10 w-10 items-center justify-center">
+          <>
+            <button
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              className="relative z-10 focus:outline-none"
+            >
+              <SortIcon className="h-10 w-10" />
+            </button>
 
-      <h1 className="absolute left-1/2 -translate-x-1/2 text-[16px] font-semibold">
-        {title}
-      </h1>
-    </header>
+            <SortDropdown
+              isOpen={isMenuOpen}
+              onSelect={option => {
+                setSortOrder(option);
+                setIsMenuOpen(false);
+              }}
+            />
+          </>
+        </div>
+      )}
+    </section>
   );
 };
-
-export default BackHeader;

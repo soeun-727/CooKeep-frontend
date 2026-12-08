@@ -1,6 +1,7 @@
-import React from "react";
+import Button from "@/components/ui/Button";
+import { SpeechBubble } from "@/components/ui/SpeechBubble";
 
-interface Props {
+interface SelectedModalProps {
   isOpen: boolean;
   onClose: () => void;
   plant: string;
@@ -9,57 +10,76 @@ interface Props {
   onConfirm: () => void;
 }
 
-const SelectedModal: React.FC<Props> = ({
+// 강낭콩만 받침 있는 명사라 "을", 나머지는 "를"
+function getParticle(plant: string) {
+  return plant === "강낭콩" ? "을" : "를";
+}
+
+export default function SelectedModal({
   isOpen,
   onClose,
   plant,
   image,
   description,
   onConfirm,
-}) => {
+}: SelectedModalProps) {
   if (!isOpen) return null;
 
+  const isLettuce = plant === "상추";
+
   return (
-    <div className="fixed inset-0 z-[150] flex items-center justify-center bg-[#11111180]">
-      {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+    <div className="fixed inset-0 z-100 mx-auto flex max-w-[450px] items-center justify-center">
+      {/* backdrop */}
+      <div className="bg-gray-80/50 absolute inset-0" onClick={onClose} />
+
       {/* modal */}
-      <div className="relative w-70 h-64 bg-white rounded-[10px] flex flex-col items-center pt-[35px] px-7 pb-[25px]">
-        <h2 className="typo-body text-center">
-          <span className="text-(--color-green-deep)">{plant} </span>
-          <span>을/를 키워볼까요?</span>
-        </h2>
-        <img src={image} alt={plant} className="w-25 object-contain" />
-        <div className="flex flex-col items-center -mt-2">
-          <div
-            className="w-0 h-0 border-gray-200 
-            border-l-[6px] border-l-transparent
-            border-r-[6px] border-r-transparent
-            border-b-[8px] "
-          />
-          <div className="bg-gray-200 rounded-[3px] px-[10px] py-[3px] flex items-center justify-center">
-            <span className="text-center text-zinc-500 text-[8px] leading-tight">
-              {description}
-            </span>
+      <div className="bg-gray-0 shadow-container rounded-L relative mx-6 flex w-full max-w-[300px] flex-col items-center gap-6 p-6">
+        {/* 내용 영역 */}
+        <div className="flex w-full flex-col items-center gap-3">
+          <h2 className="typo-l-strong text-gray-80 w-full text-center">
+            <span className="text-green-deep">{plant}</span>
+            {getParticle(plant)} 키워볼까요?
+          </h2>
+
+          {/* 이미지 + 디스크립션 */}
+          <div className="flex items-start justify-center">
+            <div className="inline-flex flex-col items-center gap-1">
+              {/* 이미지 wrapper: 항상 72x72로 고정, 내부에서만 크기 분기 */}
+              <div className="flex h-[72px] w-[72px] items-center justify-center overflow-visible">
+                <img
+                  src={image}
+                  alt={plant}
+                  className={`shrink-0 object-cover ${
+                    isLettuce ? "h-[96px] w-[96px]" : "h-[72px] w-[72px]"
+                  }`}
+                />
+              </div>
+
+              <div className="flex flex-col items-center">
+                <SpeechBubble
+                  text={description}
+                  textStyle="typo-caption text-gray-50"
+                  trianglePosition="top"
+                  bgClassName="bg-gray-10"
+                  paddingClassName="px-4 py-1"
+                  radiusClassName="rounded-XS"
+                  triangleClassName="border-b-gray-10 -mb-1 h-0 w-0 border-x-[8px] border-b-[16px] border-x-transparent"
+                />
+              </div>
+            </div>
           </div>
         </div>
-        <div className="flex gap-2 mt-4">
-          <button
-            onClick={onConfirm}
-            className="typo-label w-27 h-11 text-white bg-(--color-green) rounded-[10px]"
-          >
-            시작하기
-          </button>
-          <button
-            onClick={onClose}
-            className="typo-label w-27 h-11 text-white bg-black rounded-[10px]"
-          >
-            다시 고를래요
-          </button>
+
+        {/* 버튼 영역 */}
+        <div className="flex w-full items-center gap-2">
+          <Button variant="green" className="flex-1" onClick={onConfirm}>
+            네
+          </Button>
+          <Button variant="gray" className="flex-1" onClick={onClose}>
+            아니오
+          </Button>
         </div>
       </div>
     </div>
   );
-};
-
-export default SelectedModal;
+}

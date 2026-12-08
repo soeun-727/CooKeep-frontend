@@ -1,4 +1,4 @@
-export type Difficulty = "EASY" | "NORMAL" | "HARD";
+export type StepItem = string | RecipeStep;
 
 export interface AiRecipeResponse {
   sessionId: number;
@@ -10,7 +10,7 @@ export interface AiRecipeResponse {
       additional_ingredients: IngredientItem[];
       optional_ingredients: IngredientItem[];
     };
-    steps: string[];
+    steps: StepItem[];
     youtube_search_queries: string[];
   };
   youtubeReferences: {
@@ -18,6 +18,13 @@ export interface AiRecipeResponse {
     url: string;
     thumbnail: string;
   }[];
+  feature: Feature;
+}
+
+export interface RecipeStep {
+  content: string;
+  legacyFormat: boolean;
+  usedIngredientIds: number[];
 }
 
 export interface IngredientItem {
@@ -26,4 +33,19 @@ export interface IngredientItem {
   quantity: number;
   unit: string;
   description?: string | null;
+}
+
+export type Feature =
+  | "SOUP_STEW"
+  | "RICE_BOWL"
+  | "NOODLE"
+  | "STIR_FRY_GRILL"
+  | "SALAD_HEALTHY"
+  | "SNACK_DESSERT"
+  | "ANY";
+
+export type RecipeCategory = Feature | "RANDOM";
+
+export interface RetryAiRecipeRequest {
+  sessionId: number;
 }

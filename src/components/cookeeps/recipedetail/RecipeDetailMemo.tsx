@@ -1,27 +1,22 @@
-interface Props {
-  userName: string;
+interface RecipeDetailMemoProps {
   memo: string;
 }
 
-export default function RecipeDetailMemo({ userName, memo }: Props) {
+export default function RecipeDetailMemo({ memo }: RecipeDetailMemoProps) {
   return (
-    <div className="w-full px-1 flex justify-center">
-      <div
-        className="
-          flex flex-col items-center justify-center gap-2
-          w-full max-w-[450px]
-          px-4 py-3
-          rounded-[10px]
-          bg-white
-        "
-      >
-        <span className="text-[#7D7D7D] text-[16px] font-semibold whitespace-nowrap">
-          {userName}
-        </span>
+    <div className="flex w-full justify-center px-1">
+      <div className="border-gray-10 bg-gray-0 rounded-L flex w-full flex-col items-start gap-4 border px-3 py-4">
+        {/* 작성자 라벨 */}
+        <div className="flex w-full items-center gap-2 px-1">
+          <span className="typo-l-strong text-gray-80">작성자만의 팁</span>
+        </div>
 
-        <span className="text-[#7D7D7D] text-[16px] font-semibold whitespace-pre-wrap break-words w-full text-center">
-          “{memo}”
-        </span>
+        {/* 메모 박스 */}
+        <div className="bg-gray-10 rounded-M flex w-full flex-col items-end justify-end p-3">
+          <p className="typo-m text-gray-80 w-full break-words whitespace-pre-wrap">
+            {memo}
+          </p>
+        </div>
       </div>
     </div>
   );

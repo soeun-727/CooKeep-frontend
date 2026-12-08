@@ -1,4 +1,4 @@
-import playstoreButton from "../../../assets/onboarding/playstoreButton.svg";
+import PlaystoreButton from "@/assets/onboarding/playstoreButton.svg?react";
 
 const PLAY_STORE_URL =
   "https://play.google.com/store/apps/details?id=kr.cookeep.app";
@@ -23,11 +23,7 @@ export default function PlayStoreInstallButton() {
         }}
         aria-label="Google Play에서 CooKeep 앱 설치하기"
       >
-        <img
-          src={playstoreButton}
-          alt="Google Play"
-          className="h-[72px] w-[152px] shrink-0"
-        />
+        <PlaystoreButton className="h-[72px] w-[152px] shrink-0" />
       </button>
       <p className="typo-m text-center text-gray-50">
         클릭 시 앱 설치 화면으로 이동해요

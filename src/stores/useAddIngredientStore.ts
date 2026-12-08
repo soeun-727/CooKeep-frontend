@@ -1,5 +1,5 @@
+import type { IngredientType, StorageType, UnitType } from "@/api/ingredient";
 import { create } from "zustand";
-import type { IngredientType, StorageType, UnitType } from "../api/ingredient";
 
 export interface MasterItem {
   id: number | string;
@@ -10,12 +10,14 @@ export interface MasterItem {
   type: IngredientType;
   storageType: StorageType;
   unit: UnitType;
+  customUnitName?: string;
   expiration: string;
   quantity: number;
   memo?: string;
 }
 
-type EditorType = "storage" | "expiry" | "quantity" | "unit" | "memo";
+export type EditorType = "storage" | "expiry" | "quantity" | "unit" | "memo";
+export type EditorValue = StorageType | UnitType | string | number;
 
 export interface AddSourceItem {
   id: number | string;
@@ -41,7 +43,11 @@ interface AddIngredientState {
   toggleItem: (item: AddSourceItem) => void;
   resetSelected: () => void;
   setHistoryItems: (items: MasterItem[]) => void;
-  updateItemDetail: (id: string | number, type: EditorType, value: any) => void;
+  updateItemDetail: (
+    id: string | number,
+    type: EditorType,
+    value: EditorValue,
+  ) => void;
   setDetailedItemsFromPreview: (items: MasterItem[]) => void;
 }
 
@@ -73,27 +79,27 @@ const REVERSE_UNIT_MAP: Record<string, UnitType> = {
   MILLILITER: "MILLILITER",
 };
 
-export const useAddIngredientStore = create<AddIngredientState>((set) => ({
+export const useAddIngredientStore = create<AddIngredientState>(set => ({
   searchTerm: "",
   selectedCategoryId: 1,
   selectedItems: [],
   historyItems: [],
   isModalOpen: false,
-  deleteMasterItem: (id) =>
-    set((state) => ({
-      selectedItems: state.selectedItems.filter((i) => i.id !== id),
-      historyItems: state.historyItems.filter((i) => i.id !== id),
+  deleteMasterItem: id =>
+    set(state => ({
+      selectedItems: state.selectedItems.filter(i => i.id !== id),
+      historyItems: state.historyItems.filter(i => i.id !== id),
     })),
-  setModalOpen: (open) => set({ isModalOpen: open }),
-  setSearchTerm: (term) => set({ searchTerm: term }),
-  setCategoryId: (id) => set({ selectedCategoryId: id, searchTerm: "" }),
+  setModalOpen: open => set({ isModalOpen: open }),
+  setSearchTerm: term => set({ searchTerm: term }),
+  setCategoryId: id => set({ selectedCategoryId: id, searchTerm: "" }),
 
-  toggleItem: (item) =>
-    set((state) => {
-      const isExist = state.selectedItems.find((i) => i.id === item.id);
+  toggleItem: item =>
+    set(state => {
+      const isExist = state.selectedItems.find(i => i.id === item.id);
       if (isExist) {
         return {
-          selectedItems: state.selectedItems.filter((i) => i.id !== item.id),
+          selectedItems: state.selectedItems.filter(i => i.id !== item.id),
         };
       }
       const today = new Date();
@@ -119,11 +125,29 @@ export const useAddIngredientStore = create<AddIngredientState>((set) => ({
     }),
 
   resetSelected: () => set({ selectedItems: [] }),
-  setHistoryItems: (items) => set({ historyItems: items }),
-  setDetailedItemsFromPreview: (items) => set({ selectedItems: items }),
+  setHistoryItems: items => set({ historyItems: items }),
+  setDetailedItemsFromPreview: items => set({ selectedItems: items }),
 
   updateItemDetail: (id, type, value) =>
-    set((state) => {
+    set(state => {
+      if (type === "unit") {
+        const unitName = String(value).trim();
+        if (!unitName) return state;
+        const unit = Object.hasOwn(REVERSE_UNIT_MAP, unitName)
+          ? REVERSE_UNIT_MAP[unitName]
+          : undefined;
+        return {
+          selectedItems: state.selectedItems.map(item =>
+            item.id === id
+              ? {
+                  ...item,
+                  unit: unit ?? "CUSTOM",
+                  customUnitName: unit ? undefined : unitName,
+                }
+              : item,
+          ),
+        };
+      }
       const fieldMap: Record<EditorType, keyof MasterItem> = {
         storage: "storageType",
         expiry: "expiration",
@@ -134,14 +158,13 @@ export const useAddIngredientStore = create<AddIngredientState>((set) => ({
 
       let finalValue = value;
       if (type === "storage") finalValue = REVERSE_STORAGE_MAP[value] || value;
-      if (type === "unit") finalValue = REVERSE_UNIT_MAP[value] || value;
       if (type === "expiry" && typeof value === "string")
         finalValue = value.replace(/\./g, "-");
 
       const fieldName = fieldMap[type];
 
       return {
-        selectedItems: state.selectedItems.map((item) =>
+        selectedItems: state.selectedItems.map(item =>
           item.id === id ? { ...item, [fieldName]: finalValue } : item,
         ),
       };

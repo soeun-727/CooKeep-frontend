@@ -1,5 +1,8 @@
+import { CATEGORY_ID_TO_SERVER_KEY } from "@/constants/category";
+import { isAxiosError } from "axios";
+
 import api from "./axios";
-import { CATEGORY_ID_TO_SERVER_KEY } from "../constants/category";
+import { CookieReward } from "./cookies";
 
 // --- 공통 타입 정의 ---
 export type CategoryType =
@@ -14,7 +17,8 @@ export type UnitType =
   | "BUNDLE"
   | "CAN"
   | "GRAM"
-  | "MILLILITER";
+  | "MILLILITER"
+  | "CUSTOM";
 
 // --- 매핑 사전 (내부 방어용) ---
 const STORAGE_MAP: Record<string, StorageType> = {
@@ -43,6 +47,7 @@ const UNIT_MAP: Record<string, UnitType> = {
   CAN: "CAN",
   GRAM: "GRAM",
   MILLILITER: "MILLILITER",
+  CUSTOM: "CUSTOM",
 };
 
 // --- 인터페이스 정의 ---
@@ -73,6 +78,13 @@ export interface HomeIngredient {
   name: string;
   leftDays: number;
   imageUrl: string;
+  id?: number;
+  ingredientId?: number;
+  quantity?: number;
+  unit?: string;
+  customUnitName?: string | null;
+  expirationDate?: string;
+  createdAt?: string;
 }
 
 export interface RefrigeratorHomeResponse {
@@ -86,11 +98,12 @@ export interface AddIngredientRequest {
   ingredients: {
     type: IngredientType;
     referenceId: number;
-    quantity: number;
-    unit: UnitType | string;
-    storage: StorageType | string;
-    expirationDate: string;
-    memo: string;
+    quantity?: number;
+    unit?: UnitType | string;
+    customUnitName?: string;
+    storage?: StorageType | string;
+    expirationDate?: string;
+    memo?: string;
   }[];
 }
 
@@ -102,6 +115,7 @@ export interface IngredientDetailResponse {
   expirationDate: string;
   quantity: number;
   unit: UnitType;
+  customUnitName?: string | null;
   leftDays: number;
   memo: string;
   aiTip: string;
@@ -131,6 +145,28 @@ export interface CustomIngredientRequest {
   expirationDays: number;
   storage: StorageType;
   category: CategoryType;
+}
+
+export interface CustomIngredientResponse {
+  customIngredientId: number;
+  name: string;
+  imageUrl: string;
+  id?: number;
+  ingredientId?: number;
+  quantity?: number;
+  unit?: string;
+  expirationDate?: string;
+  createdAt?: string;
+  memo?: string;
+  aiTip?: string;
+  category: string;
+}
+
+export interface SearchIngredientResponse {
+  ingredients: HomeIngredient[];
+  page?: number;
+  totalPages?: number;
+  totalElements?: number;
 }
 
 // --- 인터페이스 정의 추가 ---
@@ -184,17 +220,46 @@ export const registerCustomIngredient = (data: CustomIngredientRequest) => {
   }>("/api/users/me/ingredients/custom", data);
 };
 
+export function getCustomIngredientRegistrationErrorMessage(error: unknown) {
+  if (isAxiosError<{ message?: unknown }>(error)) {
+    if (error.response?.status === 409) {
+      return "이미 등록한 식재료와 같은 이름의 식재료는 등록할 수 없어요";
+    }
+
+    const message = error.response?.data?.message;
+    if (typeof message === "string" && message.trim()) return message;
+  }
+
+  return "식재료 등록에 실패했어요. 잠시 후 다시 시도해주세요.";
+}
+
+export interface AddIngredientsResponse {
+  status: string;
+  data: {
+    ingredients: unknown[];
+    count: number;
+    reward: CookieReward;
+  };
+}
+
 /** [POST] 식재료 냉장고 최종 추가 (Bulk) */
 export const addIngredients = (data: AddIngredientRequest) => {
-  const sanitizedIngredients = data.ingredients.map((ing) => {
-    const item: any = {
-      type: ing.type.toUpperCase(),
+  const sanitizedIngredients = data.ingredients.map(ing => {
+    const item: Partial<AddIngredientRequest["ingredients"][number]> = {
+      type: ing.type,
       referenceId: Number(ing.referenceId),
     };
-    if (ing.quantity) item.quantity = Number(ing.quantity);
+    if (ing.quantity !== undefined) item.quantity = Number(ing.quantity);
 
-    if (ing.unit) {
-      item.unit = UNIT_MAP[ing.unit] || ing.unit;
+    const unit = ing.unit?.trim();
+    const customUnitName = ing.customUnitName?.trim();
+    if (unit) {
+      item.unit = Object.hasOwn(UNIT_MAP, unit) ? UNIT_MAP[unit] : "CUSTOM";
+      if (!Object.hasOwn(UNIT_MAP, unit)) item.customUnitName = unit;
+    }
+    if (customUnitName) {
+      item.unit = "CUSTOM";
+      item.customUnitName = customUnitName;
     }
 
     if (ing.storage) {
@@ -217,7 +282,7 @@ export const addIngredients = (data: AddIngredientRequest) => {
     return item;
   });
 
-  return api.post("/api/users/me/ingredients", {
+  return api.post<AddIngredientsResponse>("/api/users/me/ingredients", {
     ingredients: sanitizedIngredients,
   });
 };
@@ -240,7 +305,7 @@ export const getIngredientDetail = (ingredientId: number) => {
 export const updateIngredientDetail = (
   ingredientId: number,
   field: "storage" | "date" | "quantity" | "memo",
-  value: any,
+  value: StorageType | string | number,
 ) => {
   const fieldPathMap = {
     storage: "storage",
@@ -263,7 +328,7 @@ export const updateIngredientDetail = (
 
 /** [POST] 식재료 섭취 완료 (리워드 지급) */
 export const consumeIngredients = (userIngredientIds: number[]) => {
-  return api.post<{ status: string; data: any }>(
+  return api.post<{ status: string; data: ConsumeRewardResponse }>(
     "/api/users/me/ingredients/consume",
     { userIngredientIds },
   );
@@ -278,7 +343,7 @@ export const deleteIngredients = (userIngredientIds: number[]) => {
 
 /** [GET] 내 냉장고 식재료 검색 */
 export const searchIngredients = (term: string, page: number = 0) => {
-  return api.get<{ status: string; data: any }>(
+  return api.get<{ status: string; data: SearchIngredientResponse }>(
     `/api/users/me/ingredients/search`,
     {
       params: { name: term, page, size: 20 },
@@ -307,24 +372,21 @@ export const updateIngredientDate = (
 /** [PATCH] 식재료 보관 장소 변경 (기존 이름 호환) */
 export const updateIngredientStorage = (
   ingredientId: number,
-  storage: StorageType,
+  storage: StorageType | string,
 ) => updateIngredientDetail(ingredientId, "storage", storage);
 
 /** [POST] 식재료 냉장고 최종 추가 (이전 단일 등록 함수 호환용) */
-export const addIngredientToFridge = (data: any) => {
+export const addIngredientToFridge = (
+  data: AddIngredientRequest | AddIngredientRequest["ingredients"][number],
+) => {
   // 만약 단일 객체가 들어오면 배열로 감싸서 벌크 함수로 전달
-  const payload = data.ingredients ? data : { ingredients: [data] };
+  const payload = "ingredients" in data ? data : { ingredients: [data] };
   return addIngredients(payload);
 };
 
 // 섭취 완료 응답 타입이 필요한 경우를 위해 추가
 export interface ConsumeRewardResponse {
-  reward: {
-    granted: boolean;
-    points: number;
-    grantedTypes: string[];
-  };
-  weeklyGoalAchieved: boolean; // 추가
+  reward: CookieReward;
 }
 
 /** 커스텀 식재료 삭제 API */

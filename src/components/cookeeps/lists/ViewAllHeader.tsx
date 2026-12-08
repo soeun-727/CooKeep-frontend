@@ -1,9 +1,9 @@
-// src/components/headers/ViewAllHeader.tsx
+import RecipeBookIcon from "@/assets/cookeeps/recipe_book_icon.svg?react";
+import ThumbsUpIcon from "@/assets/cookeeps/thumbs_up_icon.svg?react";
 
-import { searchIcon } from "../../../assets";
-import TextField from "../../ui/TextField";
+import RecipeSearchField from "../recipe/RecipeSearchField";
 
-interface Props {
+interface ViewAllHeaderProps {
   searchTerm: string;
   onSearchChange: (value: string) => void;
   activeTab: "weekly" | "all";
@@ -15,54 +15,49 @@ export default function ViewAllHeader({
   onSearchChange,
   activeTab,
   onTabChange,
-}: Props) {
+}: ViewAllHeaderProps) {
   return (
-    <div className="flex flex-col items-center flex-shrink-0">
-      {/* 검색창 */}
-      <div
-        className={`mt-12 !w-[361px] [&_p]:hidden
-          [&_input]:border-none [&_input]:focus:outline-none
-          [&_input::placeholder]:text-zinc-500
-          shadow-[0_4px_16px_-10px_rgba(0,0,0,0.25)]
-          ${searchTerm ? "[&_input]:bg-white" : "[&_input]:bg-[#EBEDF1]"}`}
-      >
-        <TextField
-          value={searchTerm}
-          placeholder="찾으시는 레시피가 있나요?"
-          onChange={(e: any) => {
-            const value = e.target ? e.target.value : e;
-            onSearchChange(value);
-          }}
-          rightIcon={<img src={searchIcon} />}
-        />
-      </div>
+    <div className="flex flex-col items-start gap-6">
+      <RecipeSearchField value={searchTerm} onChange={onSearchChange} />
 
       {/* 탭 영역 */}
-      <div className="w-[361px] flex items-center mt-[27px]">
-        {/* 왼쪽 탭 */}
+      <div className="border-gray-10 flex items-center justify-center self-stretch border-b">
         <button
           onClick={() => onTabChange("weekly")}
-          className={`flex-1 flex justify-center items-center py-2 gap-2 border-b-2 rounded-t-[6px] ${
-            activeTab === "weekly"
-              ? "border-[#1FC16F] text-[#1FC16F]"
-              : "border-transparent text-[#7D7D7D]"
+          className={`flex flex-1 items-center justify-center gap-1 px-3 py-2 ${
+            activeTab === "weekly" ? "border-green border-b-2" : ""
           }`}
         >
-          <span className="text-[14px] font-semibold leading-[20px] truncate">
+          <ThumbsUpIcon
+            className={`h-5 w-5 ${
+              activeTab === "weekly" ? "text-gray-80" : "text-gray-30"
+            }`}
+          />
+          <span
+            className={`typo-m-strong line-clamp-1 ${
+              activeTab === "weekly" ? "text-gray-80" : "text-gray-30"
+            }`}
+          >
             이번 주 인기
           </span>
         </button>
 
-        {/* 오른쪽 탭 */}
         <button
           onClick={() => onTabChange("all")}
-          className={`flex-1 flex justify-center items-center py-2 gap-2 border-b-2 rounded-t-[6px] ${
-            activeTab === "all"
-              ? "border-[#1FC16F] text-[#1FC16F]"
-              : "border-transparent text-[#7D7D7D]"
+          className={`flex flex-1 items-center justify-center gap-1 px-3 py-2 ${
+            activeTab === "all" ? "border-green border-b-2" : ""
           }`}
         >
-          <span className="text-[14px] font-semibold leading-[20px] truncate">
+          <RecipeBookIcon
+            className={`h-5 w-5 ${
+              activeTab === "all" ? "text-gray-80" : "text-gray-30"
+            }`}
+          />
+          <span
+            className={`typo-m-strong line-clamp-1 ${
+              activeTab === "all" ? "text-gray-80" : "text-gray-30"
+            }`}
+          >
             모든 레시피 둘러보기
           </span>
         </button>

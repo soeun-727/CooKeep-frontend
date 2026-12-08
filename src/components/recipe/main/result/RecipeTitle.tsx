@@ -1,73 +1,74 @@
-import { useParams } from "react-router-dom";
-import { useRecipeStore } from "../../../../stores/useRecipeStore";
-import tempIcon from "../../../../assets/mycookeep/record/fork_knife_plate.svg";
-import unlikedIcon from "../../../../assets/recipe/unliked.svg";
-import likedIcon from "../../../../assets/recipe/liked.svg";
-import { useRecipeFlowStore } from "../../../../stores/useRecipeFlowStore";
+import { useState } from "react";
 
-interface Props {
+import EditIcon from "@/assets/icons/rename.svg?react";
+
+import { InputModal } from "@/components/fridge/modals/InputModal";
+
+interface RecipeTitleProps {
   name: string;
+  category?: string;
+  usedItems: number;
+  editMode?: boolean;
+  onNameChange?: (name: string) => void;
 }
 
-export default function RecipeTitle({ name }: Props) {
-  const { sessionId: paramSessionId } = useParams();
-  const { sessionId: flowSessionId } = useRecipeFlowStore();
+export default function RecipeTitle({
+  name,
+  category,
+  usedItems,
+  editMode = false,
+  onNameChange,
+}: RecipeTitleProps) {
+  const [modalOpen, setModalOpen] = useState(false);
+  const [draftTitleName, setDraftTitleName] = useState("");
 
-  // 우선순위: URL → 없으면 store
-  const currentSessionId = paramSessionId
-    ? Number(paramSessionId)
-    : flowSessionId;
+  const openModalHandler = () => {
+    setDraftTitleName(name);
+    setModalOpen(true);
+  };
 
-  const { pinned, toggleLike } = useRecipeStore();
+  const confirmTitleHandler = (newTitle: string) => {
+    onNameChange?.(newTitle);
+    setModalOpen(false);
+  };
 
-  // 현재 세션이 pinned 배열에 있는지 확인하여 하트 색상 결정
-  const isLiked = pinned.some((p) => p.sessionId === currentSessionId);
-
-  const handleToggleLike = async () => {
-    if (currentSessionId) {
-      await toggleLike(currentSessionId);
-    }
+  const closeModalHandler = () => {
+    setModalOpen(false);
   };
 
   return (
-    <div
-      className="
-        flex items-center justify-center self-stretch
-        w-full max-w-[361px]
-        bg-white
-        rounded-[6px]
-        shadow-[0_4px_16px_-10px_rgba(0,0,0,0.25)]
-        p-4
-        mx-auto
-      "
-      style={{ gap: "8px" }}
-    >
-      {/* 왼쪽 이미지 */}
-      <img
-        src={tempIcon}
-        alt="레시피 아이콘"
-        className="flex-shrink-0 w-[36px] h-[36px]"
-      />
+    <div className="mx-auto flex w-full flex-col gap-2 px-1">
+      {category && (
+        <span className="bg-green-light text-green-deep typo-caption rounded-S self-start px-3 py-[2px]">
+          {category}
+        </span>
+      )}
 
       {/* 레시피 이름 */}
-      <h2
-        className="flex-1 text-[18px] font-semibold leading-[26px] text-[#202020]"
-        style={{ flex: "1 0 0" }}
-      >
-        {name}
-      </h2>
+      <div className="flex gap-2">
+        <h2 className="text-gray-80 typo-h2">{name}</h2>
+        {editMode && (
+          <button onClick={openModalHandler}>
+            <EditIcon className="h-6 w-6 text-gray-50" />
+          </button>
+        )}
+      </div>
 
-      {/* 즐겨찾기 버튼 */}
-      <button
-        onClick={handleToggleLike}
-        className="flex-shrink-0 w-[22px] h-[18px] aspect-square"
-      >
-        <img
-          src={isLiked ? likedIcon : unlikedIcon}
-          alt={isLiked ? "즐겨찾기됨" : "즐겨찾기 안됨"}
-          className="object-contain w-full h-full"
+      <p className="typo-l text-gray-50">
+        보유한 재료 중 <span className="text-green-deep">{usedItems}개</span>를
+        사용했어요!
+      </p>
+      {modalOpen && (
+        <InputModal
+          title="새로운 레시피명을 입력해주세요"
+          placeholder="레시피명을 입력해주세요"
+          value={draftTitleName}
+          buttonTexts={["변경", "취소"]}
+          onChange={setDraftTitleName}
+          onConfirm={confirmTitleHandler}
+          onClose={closeModalHandler}
         />
-      </button>
+      )}
     </div>
   );
 }

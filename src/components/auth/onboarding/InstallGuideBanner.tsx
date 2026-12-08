@@ -1,10 +1,10 @@
-import appIcon from "../../../assets/onboarding/appIcon.svg";
-import appstoreIcon from "../../../assets/onboarding/appstoreIcon.svg";
-import mailIcon from "../../../assets/onboarding/mailIcon.svg";
-import phoneIcon from "../../../assets/onboarding/phoneIcon.svg";
-import settingsIcon from "../../../assets/onboarding/settingsIcon.svg";
+import AppIcon from "@/assets/onboarding/appIcon.svg?react";
+import AppstoreIcon from "@/assets/onboarding/appstoreIcon.svg?react";
+import MailIcon from "@/assets/onboarding/mailIcon.svg?react";
+import PhoneIcon from "@/assets/onboarding/phoneIcon.svg?react";
+import SettingsIcon from "@/assets/onboarding/settingsIcon.svg?react";
 
-const ICONS = [settingsIcon, appstoreIcon, appIcon, mailIcon, phoneIcon];
+const ICONS = [SettingsIcon, AppstoreIcon, AppIcon, MailIcon, PhoneIcon];
 const INFINITE_ICONS = [...ICONS, ...ICONS];
 
 export default function InstallGuideBanner() {
@@ -25,18 +25,9 @@ export default function InstallGuideBanner() {
           WebkitBackdropFilter: "blur(39.1764px)",
         }}
       >
-        <div
-          className="animate-roll-left flex"
-          style={{ gap: "13.61px" }}
-        >
-          {INFINITE_ICONS.map((iconSrc, index) => (
-            <img
-              key={index}
-              src={iconSrc}
-              alt=""
-              aria-hidden="true"
-              className="h-19 w-19 shrink-0"
-            />
+        <div className="animate-roll-left flex" style={{ gap: "13.61px" }}>
+          {INFINITE_ICONS.map((Icon, index) => (
+            <Icon key={index} className="h-19 w-19 shrink-0" />
           ))}
         </div>
       </div>

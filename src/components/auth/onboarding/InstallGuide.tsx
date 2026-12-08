@@ -1,8 +1,10 @@
 import { useNavigate } from "react-router-dom";
 
-import mainLogo from "../../../assets/logos/mainLogo.svg";
-import Button from "../../ui/Button";
-import { checkIsAndroid } from "../../../utils/device";
+import MainLogo from "@/assets/logos/mainLogo.svg?react";
+
+import Button from "@/components/ui/Button";
+
+import { checkIsAndroid } from "@/utils/device";
 
 import InstallGuideBanner from "./InstallGuideBanner";
 import InstallGuideDescription from "./InstallGuideDescription";
@@ -39,10 +41,10 @@ export default function InstallGuide({
         <div className="flex w-full flex-col items-center gap-12">
           <div className="gap-2">
             <div className="flex w-full flex-col items-center gap-[2px]">
-              <img
-                src={mainLogo}
-                alt="CooKeep Logo"
-                className="h-7 w-full object-contain"
+              <MainLogo
+                aria-label="CooKeep Logo"
+                role="img"
+                className="h-7 w-full"
               />
               <h1 className="typo-h2">홈 화면에서 편하게 만나보세요!</h1>
             </div>

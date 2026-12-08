@@ -1,22 +1,20 @@
-// src/stores/useCookeepsStore.ts
-import { create } from "zustand";
+import { CookieReward, getMyCookies } from "@/api/cookies";
+import { claimPendingReward } from "@/api/cookies";
 import {
+  type RegisterResponseData,
   deleteMyPlant,
   getGrowingPlant,
   getMyPlants,
   registerMyPlant,
   reviveMyPlant,
-  setProfileMyPlant,
   waterMyPlant,
-  type RegisterResponseData,
-} from "../api/myPlants";
-import type { MyPlant } from "../types/myPlant";
-import {
-  PLANT_ID_TO_NAME,
-  PLANT_NAME_TO_TYPE,
-} from "../constants/plantTypeMap";
-import { claimPendingReward, getMyCookies } from "../api/cookies";
-import type { ApiResponse } from "../api/types";
+} from "@/api/myPlants";
+import type { ApiResponse } from "@/api/types";
+import { create } from "zustand";
+
+import { PLANT_ID_TO_NAME, PLANT_NAME_TO_TYPE } from "@/constants/plantTypeMap";
+
+import type { MyPlant } from "@/types/myPlant";
 
 export type PlantType =
   | "apple"
@@ -72,11 +70,6 @@ interface CookeepsState {
   isFreeWaterMode: boolean;
   setFreeWaterMode: (v: boolean) => void;
 
-  // 프로필
-  setProfilePlant: (userPlantId: number) => Promise<void>;
-  isProfileAuto: boolean;
-  setProfileAuto: (v: boolean) => void;
-
   // 수확
   hasShownHarvestModal: boolean;
   setHasShownHarvestModal: (v: boolean) => void;
@@ -87,7 +80,7 @@ interface CookeepsState {
   fetchGrowingPlant: () => Promise<void>;
 
   pendingRewardId: number | null; // 추가
-  claimHarvestReward: () => Promise<void>; // 추가
+  claimHarvestReward: () => Promise<CookieReward | void>; // 추가
 }
 
 export const useCookeepsStore = create<CookeepsState>((set, get) => ({
@@ -96,7 +89,7 @@ export const useCookeepsStore = create<CookeepsState>((set, get) => ({
 
   currentPlant: null,
   justHarvestedPlant: null,
-  setJustHarvestedPlant: (plant) => set({ justHarvestedPlant: plant }),
+  setJustHarvestedPlant: plant => set({ justHarvestedPlant: plant }),
   fetchMyPlants: async () => {
     try {
       const plants = await getMyPlants();
@@ -130,10 +123,10 @@ export const useCookeepsStore = create<CookeepsState>((set, get) => ({
       await get().fetchGrowingPlant();
       await get().fetchMyPlants(); // 도감용이면 유지
 
-      const { myPlants, isProfileAuto } = get();
+      const { myPlants } = get();
 
       const justRegistered = myPlants
-        .filter((p) => p.plantName === expectedPlantName && !p.isHarvested)
+        .filter(p => p.plantName === expectedPlantName && !p.isHarvested)
         .sort(
           (a, b) =>
             new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
@@ -144,13 +137,7 @@ export const useCookeepsStore = create<CookeepsState>((set, get) => ({
       console.log("🆕 [REGISTER 직후 새 식물]", {
         plantName: justRegistered.plantName,
         userPlantId: justRegistered.userPlantId,
-        isProfileAuto,
       });
-
-      // A 시나리오일 때만 프로필 자동 변경
-      if (isProfileAuto) {
-        await setProfileMyPlant(justRegistered.userPlantId);
-      }
 
       // currentPlant는 항상 새 식물
       set({
@@ -180,7 +167,7 @@ export const useCookeepsStore = create<CookeepsState>((set, get) => ({
   },
 
   prevCookie: null,
-  setPrevCookie: (value) => set({ prevCookie: value }),
+  setPrevCookie: value => set({ prevCookie: value }),
 
   status: "normal",
   lastWateredAt: null,
@@ -200,7 +187,7 @@ export const useCookeepsStore = create<CookeepsState>((set, get) => ({
   },
 
   wantsToWater: false,
-  setWantsToWater: (v) => set({ wantsToWater: v }),
+  setWantsToWater: v => set({ wantsToWater: v }),
 
   selectPlant: async (plant: PlantType) => {
     const plantIdMap: Record<PlantType, number> = {
@@ -273,7 +260,7 @@ export const useCookeepsStore = create<CookeepsState>((set, get) => ({
         set({ currentPlant: temp4thStage, plantStage: 4 });
 
         // 수확 상태로 전환 → HarvestModal 표시됨
-        set((state) => ({
+        set(state => ({
           justHarvestedPlant: { ...snapshotPlant, isHarvested: true },
           currentPlant: null,
           selectedPlant: null,
@@ -312,7 +299,7 @@ export const useCookeepsStore = create<CookeepsState>((set, get) => ({
     }
   },
   isFreeWaterMode: false,
-  setFreeWaterMode: (v) => set({ isFreeWaterMode: v }),
+  setFreeWaterMode: v => set({ isFreeWaterMode: v }),
 
   // 포기하기
   abandonPlant: async () => {
@@ -353,32 +340,9 @@ export const useCookeepsStore = create<CookeepsState>((set, get) => ({
     }
   },
 
-  setProfilePlant: async (userPlantId: number) => {
-    // 1. UI 먼저 즉시 변경 (말풍선 바로 이동)
-    set((state) => ({
-      myPlants: state.myPlants.map((p) => ({
-        ...p,
-        isProfile: p.userPlantId === userPlantId,
-      })),
-    }));
-
-    try {
-      // 2. 그 다음 서버 통신 실행
-      await setProfileMyPlant(userPlantId);
-      // 3. 마지막으로 서버 데이터와 최종 동기화 (최신 정보 확정)
-      await get().fetchMyPlants();
-    } catch (e) {
-      console.error("프로필 변경 실패", e);
-      // (선택사항) 실패 시 다시 fetch해서 이전 상태로 롤백
-      await get().fetchMyPlants();
-    }
-  },
-  isProfileAuto: true,
-  setProfileAuto: (v) => set({ isProfileAuto: v }),
-
   // 수확
   hasShownHarvestModal: false,
-  setHasShownHarvestModal: (v) => set({ hasShownHarvestModal: v }),
+  setHasShownHarvestModal: v => set({ hasShownHarvestModal: v }),
 
   resetCurrentPlant: () => {
     set({
@@ -428,8 +392,9 @@ export const useCookeepsStore = create<CookeepsState>((set, get) => ({
     if (pendingRewardId === null) return;
 
     try {
-      const finalCookieCnt = await claimPendingReward(pendingRewardId);
-      set({ cookie: finalCookieCnt, pendingRewardId: null });
+      const reward = await claimPendingReward(pendingRewardId);
+      set({ cookie: reward.currentCookieCount, pendingRewardId: null });
+      return reward;
     } catch (e) {
       console.error("보상 수령 실패:", e);
       // 실패해도 pendingRewardId 유지 (재시도 가능하게)

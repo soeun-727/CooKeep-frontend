@@ -1,11 +1,11 @@
-import { create } from "zustand";
 import {
-  updateRecipeVisibility,
   DailyRecipe,
-  toggleRecipeLike,
   toggleRecipeBookmark,
-} from "../api/myRecipe";
-import { useRewardStore } from "./useRewardStore";
+  toggleRecipeLike,
+  updateRecipeVisibility,
+} from "@/api/myRecipe";
+import { create } from "zustand";
+import { enqueueGlobalRewards } from "@/utils/cookieReward";
 
 export interface RecordImage {
   url: string;
@@ -18,8 +18,7 @@ interface RecordState {
   editingRecordId: string | null;
   title: string;
   memo: string;
-  isPublic: boolean | null;
-  // images: RecordImage[];
+  isPublic: boolean;
   image: RecordImage | null;
 
   // 상태 변경 함수
@@ -28,8 +27,6 @@ interface RecordState {
   setTitle: (title: string) => void;
   setMemo: (memo: string) => void;
   setIsPublic: (value: boolean) => void;
-  // addImages: (newImages: RecordImage[]) => void;
-  // removeImage: (index: number) => void;
   setImage: (image: RecordImage | null) => void;
   clearImage: () => void;
   resetRecord: () => void;
@@ -56,27 +53,16 @@ export const useCookeepRecordStore = create<RecordState>((set, get) => ({
   editingRecordId: null,
   title: "",
   memo: "",
-  isPublic: null,
-  // images: [],
+  isPublic: false,
   image: null,
   records: [],
 
-  setSelectedRecipeId: (id) => set({ selectedRecipeId: id }),
-  setEditingRecordId: (id) => set({ editingRecordId: id }),
-  setTitle: (title) => set({ title }),
-  setMemo: (memo) => set({ memo }),
-  setIsPublic: (value) => set({ isPublic: value }),
-
-  // addImages: (newImages) =>
-  //   set((state) => ({
-  //     images: [...state.images, ...newImages].slice(0, 2),
-  //   })),
-
-  // removeImage: (index) =>
-  //   set((state) => ({
-  //     images: state.images.filter((_, i) => i !== index),
-  //   })),
-  setImage: (image) => set({ image }),
+  setSelectedRecipeId: id => set({ selectedRecipeId: id }),
+  setEditingRecordId: id => set({ editingRecordId: id }),
+  setTitle: title => set({ title }),
+  setMemo: memo => set({ memo }),
+  setIsPublic: value => set({ isPublic: value }),
+  setImage: image => set({ image }),
   clearImage: () => set({ image: null }),
 
   resetRecord: () =>
@@ -85,23 +71,23 @@ export const useCookeepRecordStore = create<RecordState>((set, get) => ({
       editingRecordId: null,
       title: "",
       memo: "",
-      isPublic: null,
+      isPublic: false,
       image: null,
     }),
 
   // 서버 데이터를 스토어에 저장하는 함수
-  setRecords: (records) => set({ records }),
+  setRecords: records => set({ records }),
 
   updateRecordLike: async (recordId: string) => {
     const previousRecords = get().records;
     const targetRecord = previousRecords.find(
-      (r) => String(r.dailyRecipeId) === recordId,
+      r => String(r.dailyRecipeId) === recordId,
     );
 
     // 1. [낙관적 업데이트] 배열에 데이터가 있을 때만 실행
     if (targetRecord) {
-      set((state) => ({
-        records: state.records.map((r) =>
+      set(state => ({
+        records: state.records.map(r =>
           String(r.dailyRecipeId) === recordId
             ? {
                 ...r,
@@ -120,8 +106,8 @@ export const useCookeepRecordStore = create<RecordState>((set, get) => ({
 
       // 3. 서버 응답으로 동기화
       if (targetRecord) {
-        set((state) => ({
-          records: state.records.map((r) =>
+        set(state => ({
+          records: state.records.map(r =>
             String(r.dailyRecipeId) === recordId
               ? { ...r, liked: res.data.liked, likeCount: res.data.likeCount }
               : r,
@@ -129,10 +115,7 @@ export const useCookeepRecordStore = create<RecordState>((set, get) => ({
         }));
       }
 
-      // 4. 주간 목표 달성 체크
-      if (res.data.weeklyGoalAchieved) {
-        useRewardStore.getState().enqueue("WEEKLY");
-      }
+      enqueueGlobalRewards(res.data.reward);
 
       // 중요: 상세 페이지에서 이 결과값을 쓸 수 있도록 반환값을 전달해주면 좋습니다.
       return res.data;
@@ -147,8 +130,8 @@ export const useCookeepRecordStore = create<RecordState>((set, get) => ({
     const previousRecords = get().records;
 
     // 2. [즉각 반영] 서버 응답 기다리지 않고 UI 상태부터 변경
-    set((state) => ({
-      records: state.records.map((r) =>
+    set(state => ({
+      records: state.records.map(r =>
         String(r.dailyRecipeId) === recordId ? { ...r, isPublic } : r,
       ),
     }));
@@ -175,8 +158,8 @@ export const useCookeepRecordStore = create<RecordState>((set, get) => ({
     const previousRecords = get().records;
 
     // 1. [낙관적 업데이트] 즉시 북마크 아이콘 변경
-    set((state) => ({
-      records: state.records.map((r) =>
+    set(state => ({
+      records: state.records.map(r =>
         String(r.dailyRecipeId) === recordId
           ? { ...r, bookmarked: !r.bookmarked }
           : r,
@@ -188,17 +171,19 @@ export const useCookeepRecordStore = create<RecordState>((set, get) => ({
       if (res.status !== "OK") throw new Error();
 
       // 2. 서버 응답 결과로 데이터 확정
-      set((state) => ({
-        records: state.records.map((r) =>
+      set(state => ({
+        records: state.records.map(r =>
           String(r.dailyRecipeId) === recordId
             ? { ...r, bookmarked: res.data.bookmarked }
             : r,
         ),
       }));
+      return res.data;
     } catch (error) {
       console.error("북마크 처리 실패:", error);
       set({ records: previousRecords }); // 실패 시 롤백
       alert("북마크 처리에 실패했습니다. (자신의 글은 북마크할 수 없습니다)");
+      throw error;
     }
   },
 }));

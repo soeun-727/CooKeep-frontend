@@ -1,32 +1,39 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import BackHeader from "../../components/ui/BackHeader";
-import Button from "../../components/ui/Button";
-import { useCookeepRecordStore } from "../../stores/useCookeepRecordStore";
-import RecordWriteImageCard from "../../components/myCookeep/record/RecordWriteImageCard";
-import RecipeRecordContentSection from "../../components/myCookeep/record/RecipeRecordContentSection";
-import privateIcon from "../../assets/mycookeep/record/private_icon.svg";
-import publicIcon from "../../assets/mycookeep/record/public_icon.svg";
-import UploadCompleteModal from "../../components/myCookeep/record/UploadCompleteModal";
-import { useCookeepsStore } from "../../stores/useCookeepsStore";
-import { uploadImage } from "../../api/image";
-import { createDailyRecipe } from "../../api/myRecipe";
-import { AiRecipeDetail, getAiRecipeDetail } from "../../api/dailyAiRecipe";
-import imageCompression from "browser-image-compression";
+
+import { AiRecipeDetail, getAiRecipeDetail } from "@/api/dailyAiRecipe";
+import { createDailyRecipe } from "@/api/myRecipe";
+import { useCookeepRecordStore } from "@/stores/useCookeepRecordStore";
+import { useCookeepsStore } from "@/stores/useCookeepsStore";
 import { AxiosError } from "axios";
-import RecipeDetailYoutube from "../../components/cookeeps/recipedetail/RecipeDetailYoutubeCard";
-import PhotoRewardModal from "../../components/myCookeep/record/PhotoRewardModal";
-import WeeklyGoalModal from "../../components/ui/WeeklyGoalModal";
+
+import ConfirmModal from "@/components/fridge/modals/ConfirmModal";
+import { CookingTipsSection } from "@/components/myCookeep/record/CookingTipsSection";
+import PhotoRewardModal from "@/components/myCookeep/record/PhotoRewardModal";
+import RecordImageContent from "@/components/myCookeep/record/RecordImageContent";
+import UploadCompleteModal from "@/components/myCookeep/record/UploadCompleteModal";
+import { VisibleChangeSection } from "@/components/myCookeep/record/VisibleChangeSection";
+import RecipeTitle from "@/components/recipe/main/result/RecipeTitle";
+import { BackHeader } from "@/components/ui/BackHeader";
+import Button from "@/components/ui/Button";
+import LoadingScreen from "@/components/ui/LoadingScreen";
+import { RecipeInfoDetail } from "@/components/ui/RecipeInfoDetail";
+import WeeklyGoalModal from "@/components/ui/WeeklyGoalModal";
+
+import { compressAndUploadImage } from "@/utils/imageUpload";
+import { setTodayRecord } from "@/utils/record";
 
 export default function RecordWritePage() {
   const navigate = useNavigate();
-  // const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [recipeDetail, setRecipeDetail] = useState<AiRecipeDetail | null>(null);
-  // const [showUploadModal, setShowUploadModal] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [rewardQueue, setRewardQueue] = useState<string[]>([]);
+  const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
+  const [rewardPoints, setRewardPoints] = useState<number | undefined>(
+    undefined,
+  );
 
   const {
     selectedRecipeId,
@@ -67,70 +74,14 @@ export default function RecordWritePage() {
     }
   }, [selectedRecipeId, editingRecordId, navigate, isSuccess]);
 
-  const handleMemoInput = (e: React.FormEvent<HTMLTextAreaElement>) => {
-    const el = e.currentTarget;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
-  };
-
-  const compressionOptions = {
-    maxSizeMB: 0.7,
-    maxWidthOrHeight: 720,
-    useWebWorker: true,
-    initialQuality: 0.7,
-    alwaysKeepResolution: false,
-  };
-
-  // const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-  //   const files = e.target.files;
-  //   if (!files || files.length === 0 || isUploading) return;
-
-  //   const file = files[0];
-
-  //   // 초고용량 방어
-  //   if (file.size > 15 * 1024 * 1024) {
-  //     alert("이미지가 너무 큽니다. 해상도를 낮춰서 다시 시도해주세요.");
-  //     return;
-  //   }
-
-  //   setIsUploading(true);
-
-  //   try {
-  //     // 1️⃣ 이미지 압축
-  //     const compressedBlob = await imageCompression(file, compressionOptions);
-
-  //     const compressedFile = new File([compressedBlob], file.name, {
-  //       type: compressedBlob.type,
-  //     });
-
-  //     // 2️⃣ 새 이미지 업로드
-  //     const response = await uploadImage(compressedFile);
-  //     const newUrl = response.data.imageUrl;
-
-  //     // 3️⃣ 기존 이미지 삭제 (업로드 성공 후!)
-  //     if (image?.url) {
-  //       try {
-  //         await deleteImage(image.url);
-  //       } catch (err) {
-  //         console.warn("기존 이미지 삭제 실패 (무시)", err);
-  //       }
-  //     }
-
-  //     // 4️⃣ 스토어 교체
-  //     setImage({ url: newUrl });
-  //   } catch (error) {
-  //     console.error("이미지 업로드 에러:", error);
-  //     alert("이미지 업로드 중 오류가 발생했습니다.");
-  //   } finally {
-  //     setIsUploading(false);
-  //     if (e.target) e.target.value = "";
-  //   }
-  // };
-
-  // RecordWritePage.tsx
+  // 재료선택 화면에 갔다가 다시 돌아오는 경우 작성 완료 전까지는 이미지가 남아있으면 안 됨
+  useEffect(() => {
+    setImage(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleUpload = async () => {
-    if (!recipeDetail || selectedRecipeId === null || isPublic === null) {
+    if (!recipeDetail || selectedRecipeId === null) {
       alert("레시피 정보가 로드되지 않았습니다.");
       return;
     }
@@ -138,211 +89,115 @@ export default function RecordWritePage() {
     setIsUploading(true);
 
     try {
+      const imageUrl = image?.file
+        ? await compressAndUploadImage(image.file)
+        : image?.url || "";
+
       const requestData = {
         aiRecipeId: selectedRecipeId,
         isPublic: isPublic,
         title: title || recipeDetail.title,
         description: memo,
-        recipeImageUrl: image?.url || "",
+        recipeImageUrl: imageUrl,
       };
 
       const response = await createDailyRecipe(requestData);
-      if (
-        response &&
-        (response.data ||
-          String(response.status) === "200" ||
-          response.status === "OK")
-      ) {
-        // 핵심: navigate 전에 ref를 true로 설정
-        // isUploadedRef.current = true;
-
+      if (response?.data) {
+        const reward = response.data.reward;
+        const types = response.data.reward?.types ?? [];
         const rewards: string[] = [];
-        // 우선순위 A-3: 주간 목표 달성 (먼저 큐에 넣기)
-        if (response.data?.weeklyGoalAchieved) {
-          rewards.push("WEEKLY_GOAL");
-        }
-        // 우선순위 C-1: 레시피 기록 보상 (항상)
-        rewards.push("RECIPE_RECORD");
-        // 우선순위 C-2: 사진 있으면 추가
-        if (image?.url) {
-          rewards.push("PHOTO_UPLOAD");
-        }
 
+        if (types.includes("BONUS_WEEKLY_GOAL_ACHIEVE"))
+          rewards.push("WEEKLY_GOAL");
+        if (types.includes("BASIC_LOAD_RECIPE")) rewards.push("RECIPE_RECORD");
+        if (types.includes("BASIC_FOOD_PHOTO_REG"))
+          rewards.push("PHOTO_UPLOAD");
+
+        setTodayRecord();
         setRewardQueue(rewards);
+        setRewardPoints(reward?.points);
         setIsSuccess(true);
-        // isUploadedRef.current = true; ← 여기서 아래로 올렸음
       } else {
         alert("업로드에 실패했습니다.");
       }
     } catch (error: unknown) {
-      let errorMsg = "레시피 등록 실패";
-      if (error && typeof error === "object") {
-        const axiosError = error as AxiosError<{ message?: string }>;
-        errorMsg = axiosError.response?.data?.message ?? errorMsg;
-      }
+      const axiosError = error as AxiosError<{ message?: string }>;
+      const errorMsg =
+        axiosError.response?.data?.message ||
+        (error instanceof Error ? error.message : "레시피 등록 실패");
       alert(errorMsg);
     } finally {
       setIsUploading(false);
     }
   };
 
+  const handleCancelConfirm = () => {
+    resetRecord();
+    navigate(-1);
+  };
+
   if (!recipeDetail) {
-    return (
-      <div className="flex h-full items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#32E389]"></div>
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   return (
     <>
-      <div className="flex-1 flex flex-col h-full overflow-y-auto no-scrollbar bg-[#FAFAFA]">
-        <div className="sticky top-0 z-[120] bg-[#FAFAFA] shrink-0">
-          <BackHeader title="레시피 선택" onBack={() => navigate(-1)} />
-        </div>
+      <div className="mb-20 flex flex-col gap-3 px-4">
+        <BackHeader
+          title="레시피 등록"
+          onBack={() => setIsCancelModalOpen(true)}
+        />
 
-        <div className="flex-1 mx-auto w-full max-w-[450px] px-4 flex flex-col min-h-0 mt-10">
-          <div className="pt-4 flex flex-col gap-[10px]">
-            <RecordWriteImageCard
-              title={title}
-              imageSrc={image?.url}
-              onImageChange={async (file) => {
-                // onClickAddImage 대신
-                if (file.size > 15 * 1024 * 1024) {
-                  alert(
-                    "이미지가 너무 큽니다. 해상도를 낮춰서 다시 시도해주세요.",
-                  );
-                  return;
-                }
-                setIsUploading(true);
-                try {
-                  const compressedBlob = await imageCompression(
-                    file,
-                    compressionOptions,
-                  );
-                  const compressedFile = new File([compressedBlob], file.name, {
-                    type: compressedBlob.type,
-                  });
-                  const response = await uploadImage(compressedFile);
-                  const newUrl = response.data.imageUrl;
-                  // if (image?.url) {
-                  //   try {
-                  //     await deleteImage(image.url);
-                  //   } catch (err) {
-                  //     console.warn("기존 이미지 삭제 실패", err);
-                  //   }
-                  // }
-                  setImage({ url: newUrl });
-                } catch {
-                  alert("이미지 업로드 중 오류가 발생했습니다.");
-                } finally {
-                  setIsUploading(false);
-                }
-              }}
-              onChangeTitle={setTitle}
-              onDeleteImage={async () => {
-                // if (image?.url) {
-                //   try {
-                //     await deleteImage(image.url);
-                //   } catch (err) {
-                //     console.warn("이미지 삭제 실패", err);
-                //   }
-                // }
-                setImage(null);
-              }}
-            />
-            <RecipeRecordContentSection
-              recipe={{
-                ingredients: recipeDetail.ingredientsJson,
-                steps: recipeDetail.stepsJson,
-              }}
-            />
-            {/* 유튜브 카드 추가 */}
-            {recipeDetail.youtubeUrlJson &&
-              recipeDetail.youtubeUrlJson.length > 0 && (
-                <RecipeDetailYoutube
-                  videos={recipeDetail.youtubeUrlJson}
-                  tags={(() => {
-                    try {
-                      return recipeDetail.youtubeSearchQueries
-                        ? JSON.parse(recipeDetail.youtubeSearchQueries)
-                        : [];
-                    } catch {
-                      return [];
-                    }
-                  })()}
-                />
-              )}
-          </div>
+        <RecordImageContent
+          imageSrc={image?.url}
+          onImageChange={file => {
+            setImage({ url: URL.createObjectURL(file), file });
+          }}
+        />
+        <RecipeTitle
+          name={title || recipeDetail.title}
+          category=""
+          usedItems={recipeDetail.ingredientsJson.user_ingredients.length}
+          editMode={true}
+          onNameChange={setTitle}
+        />
 
-          <div className="flex w-full flex-col items-center pt-4 shrink-0">
-            <textarea
-              value={memo}
-              onChange={(e) => setMemo(e.target.value.slice(0, 500))}
-              onInput={handleMemoInput}
-              placeholder="글자 수 최대 500자"
-              className="w-full rounded-[10px] bg-white px-[10px] py-3 text-center typo-body text-[#202020] placeholder:text-[#7D7D7D] resize-none outline-none overflow-hidden"
-              rows={1}
-            />
-          </div>
+        <CookingTipsSection cookingTips={memo} onChangeCookingTips={setMemo} />
 
-          <div className="relative mt-[15px] flex justify-center animate-float-bubble shrink-0">
-            <div
-              className="relative z-10 inline-flex text-center justify-center items-center px-[16px] py-[9px] rounded-[3px] bg-white text-[#32E389] text-[12px] font-medium shadow-[0_4px_16px_rgba(0,0,0,0.13)]"
-              style={{ width: 206, height: 36 }}
-            >
-              나만의 팁 작성하기
-            </div>
-            <div
-              className="absolute top-0 translate-y-[-50%] w-[12px] h-[12px] bg-white rotate-45 z-0"
-              style={{ boxShadow: "0 4px 16px rgba(0,0,0,0.13)" }}
-            />
-          </div>
+        <RecipeInfoDetail
+          selectedIngredients={recipeDetail.ingredientsJson.user_ingredients}
+          requiredIngredients={
+            recipeDetail.ingredientsJson.additional_ingredients
+          }
+          substitutions={recipeDetail.ingredientsJson.optional_ingredients}
+          steps={recipeDetail.stepsJson.map((step, idx) => ({
+            order: idx + 1,
+            description: step.content,
+          }))}
+          difficulty="NORMAL"
+          youtubeVideos={recipeDetail.youtubeUrlJson}
+          youtubeTags={(() => {
+            try {
+              return recipeDetail.youtubeSearchQueries
+                ? JSON.parse(recipeDetail.youtubeSearchQueries)
+                : [];
+            } catch {
+              return [];
+            }
+          })()}
+        />
+        <VisibleChangeSection isPublic={isPublic} onChange={setIsPublic} />
+      </div>
 
-          <div className="mt-auto pt-[64px] pb-[20px] flex flex-col gap-4 items-center shrink-0">
-            <div className="flex justify-center gap-[9px] w-full">
-              <button
-                onClick={() => setIsPublic(false)}
-                className={`flex h-[44px] w-[161px] items-center gap-[10px] rounded-full p-1 transition-colors ${isPublic === false ? "bg-[#96E8BE]" : "bg-[#EBEBEB]"}`}
-              >
-                <div className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-white">
-                  <img
-                    src={privateIcon}
-                    alt="private"
-                    className="h-[24px] w-[24px]"
-                  />
-                </div>
-                <span className="typo-label text-[#202020]">나만 보기</span>
-              </button>
-
-              <button
-                onClick={() => setIsPublic(true)}
-                className={`flex h-[44px] w-[161px] items-center gap-[10px] rounded-full p-1 transition-colors ${isPublic === true ? "bg-[#96E8BE]" : "bg-[#EBEBEB]"}`}
-              >
-                <div className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-white">
-                  <img
-                    src={publicIcon}
-                    alt="public"
-                    className="h-[36px] w-[36px]"
-                  />
-                </div>
-                <span className="typo-label text-[#202020]">
-                  쿠킵스에 공개하기
-                </span>
-              </button>
-            </div>
-
-            <Button
-              size="L"
-              variant="black"
-              disabled={isPublic === null || isUploading}
-              className={`${isPublic === null ? "text-white" : "!text-[#32E389]"}`}
-              onClick={handleUpload}
-            >
-              레시피 업로드하기
-            </Button>
-          </div>
-        </div>
+      <div className="fixed bottom-0 mx-auto w-full max-w-[450px] px-4 pt-6">
+        <Button
+          size="L"
+          variant="green"
+          disabled={isUploading}
+          onClick={handleUpload}
+        >
+          레시피 업로드하기
+        </Button>
       </div>
 
       {/* 우선순위 A-3: 주간 목표 달성 모달 */}
@@ -365,6 +220,7 @@ export default function RecordWritePage() {
       {rewardQueue[0] === "RECIPE_RECORD" && (
         <UploadCompleteModal
           isOpen={true}
+          rewardPoints={rewardPoints}
           onConfirm={async () => {
             await useCookeepsStore.getState().fetchCookies();
 
@@ -399,6 +255,15 @@ export default function RecordWritePage() {
               }, 100);
             }
           }}
+        />
+      )}
+      {isCancelModalOpen && (
+        <ConfirmModal
+          title="레시피 등록을 취소하시겠어요?"
+          subtitle="기존에 입력한 정보는 저장되지 않아요"
+          onConfirm={handleCancelConfirm}
+          buttonVariants={["gray", "black"]}
+          onCancel={() => setIsCancelModalOpen(false)}
         />
       )}
     </>

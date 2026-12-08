@@ -1,20 +1,22 @@
-import { IngredientsJson } from "../../../api/dailyAiRecipe";
+import { RecipeDetailContent } from "@/api/cookeeps";
+
 import RecipeDetailIngredientSection from "./RecipeDetailIngredientSection";
 import RecipeDetailStepSection from "./RecipeDetailStepSection";
-interface Props {
+
+interface RecipeDetailContentSectionProps {
   recipe: {
-    ingredients: IngredientsJson;
-    steps: string[];
+    ingredients: RecipeDetailContent["ingredients"];
+    steps: RecipeDetailContent["steps"];
   };
 }
 
-export default function RecipeDetailContentSection({ recipe }: Props) {
+export default function RecipeDetailContentSection({
+  recipe,
+}: RecipeDetailContentSectionProps) {
   return (
-    <section className="flex flex-col w-full bg-white rounded-md shadow p-4">
-      <div className="flex flex-col w-full gap-9">
-        <RecipeDetailIngredientSection ingredients={recipe.ingredients} />
-        <RecipeDetailStepSection steps={recipe.steps} />
-      </div>
-    </section>
+    <div className="flex w-full flex-col gap-3">
+      <RecipeDetailIngredientSection ingredients={recipe.ingredients} />
+      <RecipeDetailStepSection steps={recipe.steps} />
+    </div>
   );
 }

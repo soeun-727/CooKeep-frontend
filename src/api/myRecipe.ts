@@ -1,5 +1,6 @@
 import api from "./axios";
-import { IngredientsJson, YoutubeVideo } from "./dailyAiRecipe";
+import { CookieReward } from "./cookies";
+import { IngredientsJson, RecipeStep, YoutubeVideo } from "./dailyAiRecipe";
 
 // --- 인터페이스 정의 ---
 
@@ -34,6 +35,7 @@ export interface MyRecipeListItem {
   likeCount: number;
   recipeImageUrl: string | null;
   createdAt: string;
+  nickname: string;
 }
 export interface MyRecipePageResponse {
   content: MyRecipeListItem[];
@@ -59,7 +61,7 @@ export interface CreateDailyRecipeResponse {
     title: string;
     message: string;
     createdAt: string;
-    weeklyGoalAchieved: boolean; // 추가
+    reward: CookieReward;
   };
 }
 
@@ -70,10 +72,10 @@ export interface MyRecipeDetail {
   recipeImageUrl: string;
   isPublic: boolean;
   createdAt: string;
-  photoCookieAwarded?: boolean;
+  reward?: CookieReward | null;
   content: {
     ingredients: IngredientsJson;
-    steps: string[];
+    steps: RecipeStep[];
     youtubeReferences: YoutubeVideo[];
     youtubeSearchQueries: string[];
   };
@@ -193,7 +195,7 @@ export const toggleRecipeLike = async (dailyRecipeId: number) => {
       dailyRecipeId: number;
       likeCount: number;
       liked: boolean;
-      weeklyGoalAchieved: boolean; // 추가
+      reward: CookieReward | null;
     };
   }>(`/api/daily-recipes/likes/${dailyRecipeId}/toggle`);
   return res.data;
@@ -206,22 +208,4 @@ export const toggleRecipeBookmark = async (dailyRecipeId: number) => {
     data: { bookmarked: boolean; dailyRecipeId: number };
   }>(`/api/daily-recipes/bookmarks/${dailyRecipeId}/toggle`);
   return res.data;
-};
-
-/** [GET] 특정 레시피의 좋아요 상태 확인 */
-export const checkRecipeLikeStatus = async (dailyRecipeId: number) => {
-  const res = await api.get<{
-    status: string;
-    data: { dailyRecipeId: number; likeCount: number; liked: boolean };
-  }>(`/api/daily-recipes/likes/${dailyRecipeId}/check`);
-  return res.data.data;
-};
-
-/** [GET] 특정 레시피의 북마크 상태 확인 */
-export const checkRecipeBookmarkStatus = async (dailyRecipeId: number) => {
-  const res = await api.get<{
-    status: string;
-    data: { bookmarked: boolean; dailyRecipeId: number };
-  }>(`/api/daily-recipes/bookmarks/${dailyRecipeId}/check`);
-  return res.data.data;
 };
