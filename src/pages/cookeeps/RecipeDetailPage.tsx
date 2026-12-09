@@ -154,7 +154,13 @@ export default function RecipeDetailPage() {
 
       <div className="flex w-full flex-col items-center gap-3 pb-25">
         <RecipeDetailImageCard
-          images={recipe.recipeImageUrl ? [recipe.recipeImageUrl] : []}
+          images={
+            recipe.croppedImageUrl
+              ? [recipe.croppedImageUrl]
+              : recipe.recipeImageUrl
+                ? [recipe.recipeImageUrl]
+                : []
+          }
         />
 
         <div className="flex w-full flex-col items-start gap-6">
