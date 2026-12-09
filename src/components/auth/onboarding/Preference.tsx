@@ -30,7 +30,7 @@ export default function Preference({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialSelectedIngredients]);
 
-  const hasText = searchTerm.length > 0;
+  const isDropdownOpen = searchTerm.trim().length > 0;
 
   const filteredIngredients = useMemo(() => {
     if (!searchTerm.trim()) return [];
@@ -47,8 +47,6 @@ export default function Preference({
       return matchesSearch && isNotSelected;
     });
   }, [searchTerm, allIngredients, selectedIngredients]);
-
-  const isDropdownOpen = hasText && filteredIngredients.length > 0;
 
   const handleSelect = (item: OnboardingIngredient) => {
     setSelectedIngredients([...selectedIngredients, item]);
@@ -101,14 +99,44 @@ export default function Preference({
           해당 재료는 레시피에서 제외할게요
         </h3>
       </div>
-      <div className="relative flex w-full flex-col items-center gap-4">
-        <Search
-          placeholder="ex. 고구마, 초코우유..."
-          value={searchTerm}
-          onChange={setSearchTerm}
-          bgColor="bg-gray-0"
-          rounded={isDropdownOpen ? "rounded-t-M rounded-b-none" : "rounded-M"}
-        />
+      <div className="flex w-full flex-col items-center gap-4">
+        <div className="relative w-full">
+          <Search
+            placeholder="ex. 고구마, 초코우유..."
+            value={searchTerm}
+            onChange={setSearchTerm}
+            bgColor="bg-gray-0"
+            rounded={
+              isDropdownOpen ? "rounded-t-M rounded-b-none" : "rounded-M"
+            }
+          />
+
+          {isDropdownOpen && (
+            <ul className="bg-gray-0 border-gray-10 typo-m rounded-b-M absolute inset-x-0 top-full z-50 max-h-[200px] overflow-y-auto border border-t-0">
+              {filteredIngredients.map(item => (
+                <li
+                  key={item.defaultIngredientId}
+                  onClick={() => {
+                    setTimeout(() => {
+                      handleSelect(item);
+                    }, 300);
+                  }}
+                  className="hover:bg-gray-10 active:bg-gray-10 cursor-pointer p-3 transition-colors"
+                >
+                  {highlightText(item.ingredient, searchTerm.trim())}
+                </li>
+              ))}
+              <li
+                onClick={() => {
+                  setIsModalOpen(true);
+                }}
+                className={`hover:bg-gray-10 flex cursor-pointer items-center gap-2 p-3`}
+              >
+                직접 입력하기
+              </li>
+            </ul>
+          )}
+        </div>
 
         {/* 선택된 재료 */}
         <div className="flex w-full flex-wrap gap-[6px]">
@@ -129,32 +157,6 @@ export default function Preference({
             </div>
           ))}
         </div>
-
-        {hasText && (
-          <ul className="bg-gray-0 border-gray-10 typo-m rounded-b-M absolute top-12 z-50 max-h-[200px] w-full overflow-y-auto border !border-t-0">
-            {filteredIngredients.map(item => (
-              <li
-                key={item.defaultIngredientId}
-                onClick={() => {
-                  setTimeout(() => {
-                    handleSelect(item);
-                  }, 300);
-                }}
-                className="hover:bg-gray-10 active:bg-gray-10 cursor-pointer p-3 transition-colors"
-              >
-                {highlightText(item.ingredient, searchTerm.trim())}
-              </li>
-            ))}
-            <li
-              onClick={() => {
-                setIsModalOpen(true);
-              }}
-              className={`hover:bg-gray-10 flex cursor-pointer items-center gap-2 p-3`}
-            >
-              직접 입력하기
-            </li>
-          </ul>
-        )}
       </div>
       {isModalOpen && (
         <InputModal

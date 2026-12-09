@@ -45,7 +45,7 @@ export const INGREDIENT_CATEGORIES: CategoryItem[] = [
   { id: 10, name: "과자 · 디저트", image: Candy, serverKey: "SNACK_DESSERT" },
   { id: 11, name: "음료", image: Drink, serverKey: "BEVERAGE" },
   { id: 12, name: "절임 · 발효", image: Ferment, serverKey: "FERMENTED" },
-  { id: 13, name: "콩류", image: Bean, serverKey: "BEANS" },
+  { id: 13, name: "콩류", image: Bean, serverKey: "BEAN" },
   { id: 14, name: "기타", image: ElseIcon, serverKey: "ETC" },
 ];
 

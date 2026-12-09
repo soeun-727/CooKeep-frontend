@@ -20,16 +20,14 @@ export default function RecipeTitle({
   onNameChange,
 }: RecipeTitleProps) {
   const [modalOpen, setModalOpen] = useState(false);
-  const [titleName, setTitleName] = useState(name);
-  const [draftTitleName, setDraftTitleName] = useState(name);
+  const [draftTitleName, setDraftTitleName] = useState("");
 
   const openModalHandler = () => {
-    setDraftTitleName(titleName);
+    setDraftTitleName(name);
     setModalOpen(true);
   };
 
   const confirmTitleHandler = (newTitle: string) => {
-    setTitleName(newTitle);
     onNameChange?.(newTitle);
     setModalOpen(false);
   };
@@ -48,7 +46,7 @@ export default function RecipeTitle({
 
       {/* 레시피 이름 */}
       <div className="flex gap-2">
-        <h2 className="text-gray-80 typo-h2">{titleName}</h2>
+        <h2 className="text-gray-80 typo-h2">{name}</h2>
         {editMode && (
           <button onClick={openModalHandler}>
             <EditIcon className="h-6 w-6 text-gray-50" />
