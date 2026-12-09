@@ -26,7 +26,6 @@ export const uploadImage = async (
   const res = await api.post<ImageUploadResponse>("/api/images", formData, {
     params: {
       folder: "RECIPE_IMAGES",
-      // 4개를 모두 보내야 서버가 크롭본을 만들어줌
       ...(crop && {
         cropX: Math.round(crop.x),
         cropY: Math.round(crop.y),

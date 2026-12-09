@@ -1,4 +1,4 @@
-import type { Area } from "react-easy-crop";
+import type { CropArea } from "@/api/image";
 
 export const loadImage = (src: string) =>
   new Promise<HTMLImageElement>((resolve, reject) => {
@@ -10,13 +10,12 @@ export const loadImage = (src: string) =>
 
 export async function getCroppedFile(
   imageSrc: string,
-  area: Area, // 원본 이미지 기준 픽셀 좌표
+  area: CropArea,
   fileName = "recipe.jpg",
-  maxWidth = 1280, // 결과물 최대 가로(px)
+  maxWidth = 1280,
 ): Promise<File> {
   const img = await loadImage(imageSrc);
 
-  // 크롭 영역의 비율을 그대로 유지하면서 축소
   const scale = Math.min(1, maxWidth / area.width);
   const width = Math.round(area.width * scale);
   const height = Math.round(area.height * scale);

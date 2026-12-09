@@ -1,0 +1,55 @@
+/* 이미지 크롭 모서리 핸들: 굵은 ㄱ자 */
+.crop-handler {
+  width: 28px !important;
+  height: 28px !important;
+  background: transparent !important;
+  border: 0 solid #fff !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.crop-handler--en {
+  border-top-width: 4px !important;
+  border-right-width: 4px !important;
+  translate: -14px 14px;
+}
+.crop-handler--wn {
+  border-top-width: 4px !important;
+  border-left-width: 4px !important;
+  translate: 14px 14px;
+}
+.crop-handler--es {
+  border-bottom-width: 4px !important;
+  border-right-width: 4px !important;
+  translate: -14px -14px;
+}
+.crop-handler--ws {
+  border-bottom-width: 4px !important;
+  border-left-width: 4px !important;
+  translate: 14px -14px;
+}
+/* 크롭 영역의 4:3 비율 배지 */
+.crop-stencil::before {
+  content: "4:3";
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 50;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 4px 12px;
+  border-radius: 9999px;
+
+  background-color: #f0f0f0;
+  color: #202020;
+
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+
+  pointer-events: none;
+}

@@ -11,7 +11,6 @@ const defaultOptions = {
   alwaysKeepResolution: false,
 };
 
-// 레시피 사진용: 전체보기에서 보이므로 해상도를 더 높게
 export const RECORD_IMAGE_OPTIONS = {
   ...defaultOptions,
   maxSizeMB: 1.5,
@@ -21,7 +20,6 @@ export const RECORD_IMAGE_OPTIONS = {
 
 export class ImageTooLargeError extends Error {}
 
-/** 압축만 수행 (업로드 X) */
 export async function compressImage(
   file: File,
   options: typeof defaultOptions = defaultOptions,
@@ -35,7 +33,6 @@ export async function compressImage(
   return new File([blob], file.name, { type: blob.type });
 }
 
-/** 기존 사용처 호환용 (다른 화면에서 쓰고 있다면 그대로 동작) */
 export async function compressAndUploadImage(file: File): Promise<string> {
   const compressed = await compressImage(file);
   const response = await uploadImage(compressed);
