@@ -1,25 +1,39 @@
 import api from "./axios";
 
+export interface CropArea {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface ImageUploadResponse {
   status: string;
   timestamp: string;
   data: {
     imageUrl: string;
+    croppedImageUrl?: string | null;
   };
 }
 
-export const uploadImage = async (file: File): Promise<ImageUploadResponse> => {
+export const uploadImage = async (
+  file: File,
+  crop?: CropArea,
+): Promise<ImageUploadResponse> => {
   const formData = new FormData();
   formData.append("image", file, file.name);
-  const res = await api.post<ImageUploadResponse>(
-    `/api/images?folder=RECIPE_IMAGES`,
-    formData,
-    // {
-    //   headers: {
-    //     "Content-Type": "multipart/form-data",
-    //   },
-    // },
-  );
+
+  const res = await api.post<ImageUploadResponse>("/api/images", formData, {
+    params: {
+      folder: "RECIPE_IMAGES",
+      ...(crop && {
+        cropX: Math.round(crop.x),
+        cropY: Math.round(crop.y),
+        cropWidth: Math.round(crop.width),
+        cropHeight: Math.round(crop.height),
+      }),
+    },
+  });
 
   return res.data;
 };

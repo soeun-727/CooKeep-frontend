@@ -19,10 +19,12 @@ import { BackHeader } from "@/components/ui/BackHeader";
 import Button from "@/components/ui/Button";
 import RecipeOptionMenu from "@/components/ui/OptionsMenu";
 import { RecipeInfoDetail } from "@/components/ui/RecipeInfoDetail";
-
-import { compressAndUploadImage } from "@/utils/imageUpload";
 import { enqueueGlobalRewards } from "@/utils/cookieReward";
 import { CookieReward } from "@/api/cookies";
+import { uploadImage } from "@/api/image";
+import type { CropArea } from "@/api/image";
+import { ImageChangePayload } from "@/hooks/useImagePicker";
+import { UpdateDailyRecipeRequest } from "@/api/myRecipe";
 
 export default function RecordDetailPage() {
   const navigate = useNavigate();
@@ -39,9 +41,10 @@ export default function RecordDetailPage() {
   const [currentImageUrl, setCurrentImageUrl] = useState<string | undefined>(
     undefined,
   );
-  const [pendingImageFile, setPendingImageFile] = useState<File | undefined>(
-    undefined,
-  );
+  const [pendingImage, setPendingImage] = useState<{
+    file: File;
+    crop: CropArea;
+  } | null>(null);
   const [tempIsPublic, setTempIsPublic] = useState<boolean>(false);
   const [showPhotoRewardModal, setShowPhotoRewardModal] = useState(false);
 
@@ -56,7 +59,11 @@ export default function RecordDetailPage() {
           setRecord(response.data);
           setTempTitle(response.data.title);
           setTempDescription(response.data.description || "");
-          setCurrentImageUrl(response.data.recipeImageUrl || undefined);
+          setCurrentImageUrl(
+            response.data.croppedImageUrl ||
+              response.data.recipeImageUrl ||
+              undefined,
+          );
           setTempIsPublic(response.data.isPublic);
         }
       } catch (error) {
@@ -94,8 +101,7 @@ export default function RecordDetailPage() {
   };
 
   const handleUpdateClick = () => {
-    const imageChanged =
-      currentImageUrl !== (record?.recipeImageUrl || undefined);
+    const imageChanged = !!pendingImage;
     const visibilityChanged = tempIsPublic !== record?.isPublic;
     if (
       tempTitle === record?.title &&
@@ -110,29 +116,42 @@ export default function RecordDetailPage() {
   };
 
   const handleConfirmUpdate = async () => {
-    if (!record || !recordId) return;
+    if (!record || !recordId || isSubmitting) return;
+    setIsSubmitting(true);
     try {
-      const imageUrl = pendingImageFile
-        ? await compressAndUploadImage(pendingImageFile)
-        : currentImageUrl;
+      let imageFields: Pick<
+        UpdateDailyRecipeRequest,
+        "recipeImageUrl" | "croppedImageUrl"
+      > = {};
 
-      const wasImageDeleted = !imageUrl && !!record.recipeImageUrl;
-      const isImageChanged = imageUrl && imageUrl !== record.recipeImageUrl;
+      if (pendingImage) {
+        const res = await uploadImage(pendingImage.file, pendingImage.crop);
+        imageFields = {
+          recipeImageUrl: res.data.imageUrl,
+          croppedImageUrl: res.data.croppedImageUrl ?? undefined,
+        };
+      }
 
       const response = await updateDailyRecipe(Number(recordId), {
         title: tempTitle,
         description: tempDescription,
-        ...(isImageChanged && { recipeImageUrl: imageUrl }),
-        ...(wasImageDeleted && { deleteRecipeImage: true }),
+        ...imageFields,
       });
       if (tempIsPublic !== record.isPublic) {
         await updateRecipeVisibility(Number(recordId), tempIsPublic);
       }
 
       if (response.status === "OK") {
+        if (currentImageUrl?.startsWith("blob:")) {
+          URL.revokeObjectURL(currentImageUrl);
+        }
         setRecord({ ...response.data, isPublic: tempIsPublic });
-        setCurrentImageUrl(response.data.recipeImageUrl || undefined);
-        setPendingImageFile(undefined);
+        setCurrentImageUrl(
+          response.data.croppedImageUrl ||
+            response.data.recipeImageUrl ||
+            undefined,
+        );
+        setPendingImage(null);
         setIsEditing(false);
         setIsUpdateModalOpen(false);
 
@@ -152,12 +171,21 @@ export default function RecordDetailPage() {
         err?.response?.data?.message ||
         (error instanceof Error ? error.message : "수정에 실패했습니다.");
       alert(message);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  const handleImageFileSelect = (file: File) => {
-    setCurrentImageUrl(URL.createObjectURL(file));
-    setPendingImageFile(file);
+  const handleImageChange = ({
+    file,
+    crop,
+    previewUrl,
+  }: ImageChangePayload) => {
+    if (currentImageUrl?.startsWith("blob:")) {
+      URL.revokeObjectURL(currentImageUrl);
+    }
+    setCurrentImageUrl(previewUrl);
+    setPendingImage({ file, crop });
   };
 
   if (!record) return null;
@@ -181,7 +209,7 @@ export default function RecordDetailPage() {
       <div className="flex flex-col gap-3">
         <RecordImageContent
           imageSrc={currentImageUrl}
-          onImageChange={handleImageFileSelect}
+          onImageChange={handleImageChange}
           editMode={isEditing}
         />
 

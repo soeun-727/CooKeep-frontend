@@ -2,6 +2,7 @@
 @import "pretendard/dist/web/variable/pretendardvariable.css";
 @import "./global.css";
 @import "./typography.css";
+@import "./cropper.css";
 @theme {
 }
 
