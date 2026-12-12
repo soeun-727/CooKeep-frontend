@@ -68,7 +68,10 @@ export default function GuestFridge({
         </div>
         <div className="relative w-full">
           {mode === "recipe" && (
-            <FloatingNotice text="요리할 재료를 선택해 주세요" />
+            <FloatingNotice
+              text="요리할 재료를 선택해 주세요"
+              className="pointer-events-none select-none [--floating-notice-layer:110]"
+            />
           )}
 
           <div className="relative z-0 flex w-full flex-col gap-[10px]">
@@ -100,30 +103,25 @@ export default function GuestFridge({
               <div className="flex w-full max-w-[375px] flex-col gap-2 px-4 py-2 pt-14">
                 <div className="grid grid-cols-3 gap-2">
                   {getIngredient(1) && (
-                    <div className="pointer-events-auto flex flex-col">
-                      <Item
-                        image={getIngredient(1)!.image}
-                        name={getIngredient(1)!.name}
-                        leftDays={getIngredient(1)!.dDay}
-                        isSelected={selectedIds.includes(1)}
-                        onSelect={() => handleSelect(1)}
-                      />
-                      <div className="rounded-S -z-10 -mt-4 h-[26px] w-[109px] bg-[#63C88D] blur-[1px]" />
-                    </div>
+                    <Item
+                      image={getIngredient(1)!.image}
+                      name={getIngredient(1)!.name}
+                      leftDays={getIngredient(1)!.dDay}
+                      isSelected={selectedIds.includes(1)}
+                      onSelect={() => handleSelect(1)}
+                      className="pointer-events-auto"
+                    />
                   )}
                   {getIngredient(2) && (
-                    <div className="pointer-events-auto flex flex-col">
-                      <Item
-                        image={getIngredient(2)!.image}
-                        name={getIngredient(2)!.name}
-                        leftDays={getIngredient(2)!.dDay}
-                        isSelected={selectedIds.includes(2)}
-                        onSelect={() => handleSelect(2)}
-                      />
-                      <div className="rounded-S -z-10 -mt-4 h-[26px] w-[109px] bg-[#63C88D] blur-[1px]" />
-                    </div>
+                    <Item
+                      image={getIngredient(2)!.image}
+                      name={getIngredient(2)!.name}
+                      leftDays={getIngredient(2)!.dDay}
+                      isSelected={selectedIds.includes(2)}
+                      onSelect={() => handleSelect(2)}
+                      className="pointer-events-auto"
+                    />
                   )}
-                  <div className="h-20" />
                 </div>
               </div>
 
@@ -131,16 +129,14 @@ export default function GuestFridge({
               <div className="flex w-full max-w-[375px] flex-col gap-2 px-4 py-2">
                 <div className="grid grid-cols-3 gap-2">
                   {getIngredient(6) && (
-                    <div className="pointer-events-auto flex flex-col">
-                      <Item
-                        image={getIngredient(6)!.image}
-                        name={getIngredient(6)!.name}
-                        leftDays={getIngredient(6)!.dDay}
-                        isSelected={selectedIds.includes(6)}
-                        onSelect={() => handleSelect(6)}
-                      />
-                      <div className="rounded-S -z-10 -mt-4 h-[26px] w-[109px] bg-[#63C88D] blur-[1px]" />
-                    </div>
+                    <Item
+                      image={getIngredient(6)!.image}
+                      name={getIngredient(6)!.name}
+                      leftDays={getIngredient(6)!.dDay}
+                      isSelected={selectedIds.includes(6)}
+                      onSelect={() => handleSelect(6)}
+                      className="pointer-events-auto"
+                    />
                   )}
                 </div>
               </div>
@@ -149,16 +145,14 @@ export default function GuestFridge({
               <div className="flex w-full max-w-[375px] flex-col gap-2 px-4 py-2">
                 <div className="grid grid-cols-3 gap-2">
                   {getIngredient(4) && (
-                    <div className="pointer-events-auto flex flex-col">
-                      <Item
-                        image={getIngredient(4)!.image}
-                        name={getIngredient(4)!.name}
-                        leftDays={getIngredient(4)!.dDay}
-                        isSelected={selectedIds.includes(4)}
-                        onSelect={() => handleSelect(4)}
-                      />
-                      <div className="rounded-S -z-10 -mt-4 h-[26px] w-[109px] bg-[#63C88D] blur-[1px]" />
-                    </div>
+                    <Item
+                      image={getIngredient(4)!.image}
+                      name={getIngredient(4)!.name}
+                      leftDays={getIngredient(4)!.dDay}
+                      isSelected={selectedIds.includes(4)}
+                      onSelect={() => handleSelect(4)}
+                      className="pointer-events-auto"
+                    />
                   )}
                 </div>
               </div>

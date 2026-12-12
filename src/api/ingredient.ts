@@ -1,4 +1,5 @@
 import { CATEGORY_ID_TO_SERVER_KEY } from "@/constants/category";
+import { isAxiosError } from "axios";
 
 import api from "./axios";
 import { CookieReward } from "./cookies";
@@ -218,6 +219,19 @@ export const registerCustomIngredient = (data: CustomIngredientRequest) => {
     };
   }>("/api/users/me/ingredients/custom", data);
 };
+
+export function getCustomIngredientRegistrationErrorMessage(error: unknown) {
+  if (isAxiosError<{ message?: unknown }>(error)) {
+    if (error.response?.status === 409) {
+      return "이미 등록한 식재료와 같은 이름의 식재료는 등록할 수 없어요";
+    }
+
+    const message = error.response?.data?.message;
+    if (typeof message === "string" && message.trim()) return message;
+  }
+
+  return "식재료 등록에 실패했어요. 잠시 후 다시 시도해주세요.";
+}
 
 export interface AddIngredientsResponse {
   status: string;

@@ -25,7 +25,7 @@ export default function InstallGuideBanner() {
           WebkitBackdropFilter: "blur(39.1764px)",
         }}
       >
-        <div className="animate-roll-left flex gap-[13.61px]">
+        <div className="animate-roll-left flex" style={{ gap: "13.61px" }}>
           {INFINITE_ICONS.map((Icon, index) => (
             <Icon key={index} className="h-19 w-19 shrink-0" />
           ))}

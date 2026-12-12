@@ -27,6 +27,15 @@ body,
   -moz-osx-font-smoothing: grayscale;
 }
 
+html,
+body,
+#root,
+.scroll-container,
+.overflow-y-auto,
+.overflow-y-scroll {
+  overscroll-behavior-y: none;
+}
+
 .scroll-container {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;

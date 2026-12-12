@@ -4,6 +4,7 @@ import {
   type CategoryType,
   type CustomIngredientRequest,
   type CustomIngredientResponse,
+  getCustomIngredientRegistrationErrorMessage,
   registerCustomIngredient,
 } from "@/api/ingredient";
 import { useAddIngredientStore } from "@/stores/useAddIngredientStore";
@@ -65,7 +66,7 @@ export default function Custom({
       onClose();
     } catch (error) {
       console.error("식재료 등록 실패:", error);
-      alert("이미 등록한 식재료와 같은 이름의 식재료는 등록할 수 없어요");
+      alert(getCustomIngredientRegistrationErrorMessage(error));
     } finally {
       setIsLoading(false);
     }

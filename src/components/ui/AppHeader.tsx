@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { getInboxNotifications } from "@/api/notification";
+
 import CookieIcon from "@/assets/cookie_icon.svg?react";
 import MailNotiIcon from "@/assets/fixed/AppBar/mail_notification.svg?react";
 import SettingIcon from "@/assets/fixed/AppBar/setting.svg?react";
-
-import { getInboxNotifications } from "@/api/notification";
 
 interface AppBarProps {
   cookieCount?: number;
