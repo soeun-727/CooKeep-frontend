@@ -1,4 +1,4 @@
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { NoticeNotificationList } from "@/components/notifications/NoticeList";
 import { ServiceNotificationList } from "@/components/notifications/ServiceNotificationList";
@@ -12,6 +12,7 @@ const TABS = [
 type TabKey = (typeof TABS)[number]["key"];
 
 const NotificationPage = () => {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const tab: TabKey =
@@ -20,7 +21,7 @@ const NotificationPage = () => {
   return (
     <main className="pb-safe flex flex-col gap-3">
       <div className="flex flex-col gap-3 px-4">
-        <BackHeader />
+        <BackHeader onBack={() => navigate(-1)} />
         <div role="tablist" className="flex gap-[2px]">
           {TABS.map(({ key, label }) => (
             <button
@@ -50,7 +51,9 @@ const NotificationPage = () => {
         )}
       </section>
 
-      <p className="typo-m text-gray-50 text-center">최근 30일간의 알림만 노출돼요</p>
+      <p className="typo-m text-center text-gray-50">
+        최근 30일간의 알림만 노출돼요
+      </p>
     </main>
   );
 };
