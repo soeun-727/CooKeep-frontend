@@ -1,4 +1,7 @@
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+
+import { getInboxNotifications } from "@/api/notification";
 
 import CookieIcon from "@/assets/cookie_icon.svg?react";
 import MailNotiIcon from "@/assets/fixed/AppBar/mail_notification.svg?react";
@@ -9,6 +12,13 @@ interface AppBarProps {
 }
 export const AppBar = ({ cookieCount }: AppBarProps) => {
   const navigate = useNavigate();
+  const [hasUnread, setHasUnread] = useState(false);
+
+  useEffect(() => {
+    getInboxNotifications()
+      .then(list => setHasUnread(list.some(n => !n.isRead)))
+      .catch(console.error);
+  }, []);
   return (
     <div className="flex justify-end">
       {cookieCount !== undefined && (
@@ -17,7 +27,16 @@ export const AppBar = ({ cookieCount }: AppBarProps) => {
           <p className="typo-label text-gray-80">{cookieCount}개</p>
         </div>
       )}
-      <MailNotiIcon className="h-10 w-10" />
+      <button
+        type="button"
+        onClick={() => navigate("/notifications")}
+        aria-label="알림"
+      >
+        {/* svg 동그라미가 --dot-color를 읽음 */}
+        <MailNotiIcon
+          className={`h-10 w-10 ${hasUnread ? "[--dot-color:var(--color-green)]" : ""}`}
+        />
+      </button>
       <button
         type="button"
         onClick={() => navigate("/settings")}
