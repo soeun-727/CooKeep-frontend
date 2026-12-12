@@ -1,18 +1,24 @@
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import CookieIcon from "@/assets/cookie_icon.svg?react";
 import MailNotiIcon from "@/assets/fixed/AppBar/mail_notification.svg?react";
 import SettingIcon from "@/assets/fixed/AppBar/setting.svg?react";
 
-import { mockServiceNotifications } from "@/constants/mockNotifications";
+import { getInboxNotifications } from "@/api/notification";
 
 interface AppBarProps {
   cookieCount?: number;
 }
 export const AppBar = ({ cookieCount }: AppBarProps) => {
   const navigate = useNavigate();
-  // TODO: 목데이터 기준, 안읽은 알림 API 나오면 교체
-  const hasUnread = mockServiceNotifications.some(n => !n.isRead);
+  const [hasUnread, setHasUnread] = useState(false);
+
+  useEffect(() => {
+    getInboxNotifications()
+      .then(list => setHasUnread(list.some(n => !n.isRead)))
+      .catch(console.error);
+  }, []);
   return (
     <div className="flex justify-end">
       {cookieCount !== undefined && (
